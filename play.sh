@@ -10,9 +10,15 @@ use FindBin qw($RealBin);
 use JSON::PP qw(decode_json);
 use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 
-my ($event) = @ARGV;
-die "Użycie: $0 start|build|attention|complete\n"
-    unless @ARGV == 1 && $event =~ /\A(?:start|build|attention|complete)\z/;
+my %build_samples = (
+    add    => 'build-add.wav',
+    modify => 'build-modify.wav',
+    remove => 'build-remove.wav',
+);
+my ($event, $operation) = @ARGV;
+die "Użycie: $0 start | build [add|modify|remove] | attention | complete\n"
+    unless defined($event) && $event =~ /\A(?:start|build|attention|complete)\z/
+    && (@ARGV == 1 || (@ARGV == 2 && $event eq 'build' && exists $build_samples{$operation}));
 
 open my $file, '<:raw', "$RealBin/config.json" or die "config.json: $!\n";
 my $config = do { local $/; decode_json(<$file>) };
@@ -30,7 +36,9 @@ die "config.json: enabledEvents musi być tablicą zdarzeń\n" unless ref($enabl
 exit 0 unless grep { defined($_) && $_ eq $event } @$enabled;
 
 my $sample = "$event.wav";
-if ($event eq 'build') {
+if (defined $operation) {
+    $sample = $build_samples{$operation};
+} elsif ($event eq 'build') {
     my $variants = $config->{buildVariants};
     die "config.json: buildVariants musi zawierać nazwy typu build-01.wav\n"
         unless ref($variants) eq 'ARRAY' && @$variants
