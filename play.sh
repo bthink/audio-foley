@@ -16,8 +16,8 @@ my %build_samples = (
     remove => 'build-remove.wav',
 );
 my ($event, $operation) = @ARGV;
-die "Użycie: $0 start | build [add|modify|remove] | attention | complete\n"
-    unless defined($event) && $event =~ /\A(?:start|build|attention|complete)\z/
+die "Użycie: $0 start | build [add|modify|remove] | tool-pre | tool-post | attention | complete\n"
+    unless defined($event) && $event =~ /\A(?:start|build|tool-pre|tool-post|attention|complete)\z/
     && (@ARGV == 1 || (@ARGV == 2 && $event eq 'build' && exists $build_samples{$operation}));
 
 open my $file, '<:raw', "$RealBin/config.json" or die "config.json: $!\n";
@@ -35,8 +35,16 @@ my $enabled = $config->{enabledEvents};
 die "config.json: enabledEvents musi być tablicą zdarzeń\n" unless ref($enabled) eq 'ARRAY';
 exit 0 unless grep { defined($_) && $_ eq $event } @$enabled;
 
-my $sample = "$event.wav";
-if (defined $operation) {
+my %tool_samples = (
+    'tool-pre'  => 'build-01.wav',
+    'tool-post' => 'build-02.wav',
+);
+my $sample = $tool_samples{$event} // "$event.wav";
+if (defined $config->{soundOverride}) {
+    $sample = $config->{soundOverride};
+    die "config.json: soundOverride musi być nazwą pliku WAV\n"
+        unless !ref($sample) && $sample =~ /\A[A-Za-z0-9][A-Za-z0-9_-]*\.wav\z/;
+} elsif (defined $operation) {
     $sample = $build_samples{$operation};
 } elsif ($event eq 'build') {
     my $variants = $config->{buildVariants};
