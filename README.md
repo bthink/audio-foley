@@ -33,7 +33,7 @@ Próbki zsyntetyzowano dla tego eksperymentu. Skrypt korzysta z systemowych `afp
   "volumePercent": 15,
   "buildCooldownMs": 500,
   "buildVariants": ["build-01.wav", "build-02.wav", "build-03.wav"],
-  "enabledEvents": ["build"],
+  "enabledEvents": ["start", "build"],
   "muted": false
 }
 ```
