@@ -1,0 +1,14 @@
+.DS_Store
+/foley-test.txt
+/.codex/
+
+.env
+.env.*
+!.env.example
+.secrets/
+credentials.json
+secrets.json
+*.key
+*.pem
+*.p12
+*.pfx
