@@ -1,0 +1,33 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {"type": "command", "command": "'/PATH/TO/AGENT-FOLEY/codex-hook.pl'", "async": true, "timeout": 3}
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {"type": "command", "command": "'/PATH/TO/AGENT-FOLEY/codex-hook.pl'", "async": true, "timeout": 3}
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {"type": "command", "command": "'/PATH/TO/AGENT-FOLEY/codex-hook.pl'", "async": true, "timeout": 3}
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {"type": "command", "command": "'/PATH/TO/AGENT-FOLEY/codex-hook.pl'", "async": true, "timeout": 3}
+        ]
+      }
+    ]
+  }
+}
