@@ -1,0 +1,126 @@
+import { createCity } from './city.js'
+
+const el = id => document.getElementById(id)
+const descriptions = {
+  start: 'Nowy prompt', 'tool-pre': 'Uruchomienie narzędzia', 'tool-post': 'Użycie narzędzia',
+  build: 'Zmiana pliku', attention: 'Czeka na zgodę', complete: 'Koniec tury',
+}
+const number = new Intl.NumberFormat('pl')
+const clock = new Intl.DateTimeFormat('pl', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+function showError(message) {
+  el('error').hidden = false
+  el('error').textContent = message
+}
+
+function start() {
+  const city = createCity(document.querySelector('canvas'), el('labels'))
+  let live = { seq: 0, recent: [], projects: {} }
+  let demo, interval, status = 'Łączenie…'
+  const stream = new EventSource('/events')
+  function show(state, events = [], replace = false) {
+    const event = state.recent.at(-1)
+    city.update(state.projects, events, replace, event?.project)
+    if ((!demo && status) || !event) {
+      el('project').textContent = ''
+      el('activity').textContent = status || 'Wyślij prompt w Codexie lub Claude Code. Możesz też włączyć demo.'
+      return
+    }
+    const project = state.projects[event.project]
+    const source = document.createElement('b')
+    source.textContent = event.source === 'claude' ? 'Claude' : 'Codex'
+    el('info').style.setProperty('--accent', event.source === 'claude' ? 'var(--amber)' : 'var(--cyan)')
+    el('project').textContent = project.name
+    el('activity').replaceChildren(source, ' · ' + descriptions[event.kind] + ' · ' +
+      clock.format(event.at) + ' · Moduły: ' + number.format(project.modules))
+  }
+  show(live)
+  stream.onmessage = ({ data }) => {
+    const next = JSON.parse(data)
+    status = next.error || ''
+    document.body.classList.toggle('online', !status)
+    if (status) {
+      if (!demo) show(live)
+      return
+    }
+    const events = next.recent.filter(e => e.seq > live.seq && Date.now() - e.at < 3000)
+    const reset = next.seq < live.seq
+    live = next
+    if (!demo) show(live, events, reset)
+  }
+  stream.onerror = () => {
+    status = 'Brak połączenia. Jeśli serwer jest zamknięty, uruchom AI Megabase ponownie.'
+    document.body.classList.remove('online')
+    if (!demo) show(live)
+  }
+
+  function switchMode(simulate) {
+    if (Boolean(demo) === simulate) return
+    el('demo').setAttribute('aria-pressed', simulate)
+    el('live').setAttribute('aria-pressed', !simulate)
+    clearInterval(interval)
+    demo = null
+    if (!simulate) return show(live, [], true)
+    const projects = {}
+    const names = ['AudioFoley', 'InstaPlanner', 'Bf-vault', 'Portfolio', 'Studio']
+    names.forEach((name, i) => {
+      projects[i] = { name, first: i, modules: [680, 112, 78, 20, 33][i], source: i % 2 ? 'claude' : 'codex' }
+    })
+    demo = { projects, recent: [] }
+    let step = 0
+    function tick() {
+      if (document.hidden) return
+      const project = String([0, 1, 0, 2, 1, 3, 0, 4, 2, 4][step % 10])
+      const kind = ['start', 'tool-pre', 'build', 'tool-post', 'complete'][step % 5]
+      const district = projects[project]
+      if (kind !== 'tool-pre') district.modules++
+      const event = { project, kind, source: district.source, at: Date.now() }
+      demo.recent = [event]
+      show(demo, [event], step++ === 0)
+    }
+    tick()
+    interval = setInterval(tick, 2150)
+  }
+  el('demo').onclick = () => switchMode(true)
+  el('live').onclick = () => switchMode(false)
+  if (location.hash === '#demo') switchMode(true)
+
+  el('full').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      el('activity').textContent = 'Włącz pełny ekran w menu przeglądarki.'
+    }
+  }
+  document.onfullscreenchange = () => {
+    const title = document.fullscreenElement ? 'Opuść pełny ekran' : 'Pełny ekran'
+    el('full').setAttribute('aria-label', title)
+    el('full').title = title + ' (F)'
+  }
+  el('orbit').onclick = () => {
+    const rotate = el('orbit').getAttribute('aria-pressed') !== 'true'
+    el('orbit').setAttribute('aria-pressed', rotate)
+    city.rotate(rotate)
+  }
+  el('reset').onclick = () => {
+    city.rotate(false)
+    el('orbit').setAttribute('aria-pressed', 'false')
+    city.reset()
+  }
+  el('hide').onclick = () => document.body.classList.toggle('clean')
+  document.querySelector('canvas').onclick = () => document.body.classList.remove('clean')
+  document.onkeydown = e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+    const action = { h: 'hide', f: 'full', r: 'orbit', 0: 'reset' }[e.key.toLowerCase()]
+    if (action) el(action).click()
+    if (e.key === 'Escape') document.body.classList.remove('clean')
+  }
+}
+
+try {
+  start()
+} catch (error) {
+  console.error(error)
+  showError('Nie udało się uruchomić sceny 3D. Włącz WebGL 2 w przeglądarce i odśwież stronę.')
+}

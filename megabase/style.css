@@ -1,0 +1,100 @@
+@font-face {
+  font-family: Space;
+  src: url(/latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-024F;
+}
+@font-face {
+  font-family: Space;
+  src: url(/latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+2000-206F;
+}
+:root {
+  font-family: Space, sans-serif;
+  color: #eefaff;
+  background: #05101d;
+  --pad: clamp(18px, 3vw, 52px);
+  --cyan: #66f6ff;
+  --amber: #ffae67;
+  --accent: var(--cyan);
+}
+::selection { color: #081421; background: var(--cyan) }
+body { margin: 0; overflow: hidden }
+canvas { display: block; cursor: grab; touch-action: none }
+canvas:active { cursor: grabbing }
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 53%, #01071577),
+              linear-gradient(#020918ac, transparent 22%, transparent 76%, #020813ce);
+}
+header, footer {
+  position: fixed;
+  z-index: 2;
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  text-shadow: 0 2px 6px #000a;
+}
+header { top: var(--pad) }
+footer { bottom: var(--pad) }
+h1, nav, button, .switch, .tools { display: flex; align-items: center }
+h1 { margin: 0; font-size: 23px; letter-spacing: -.035em; font-weight: 650; gap: 12px }
+h1 svg { width: 28px; color: var(--cyan) }
+nav { gap: 14px }
+button { font: inherit; color: #c0d0e0; cursor: pointer; justify-content: center; height: 40px; min-width: 40px; border: 0; background: none; border-radius: 8px; padding: 0 }
+button svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+.switch, .tools, #full { pointer-events: auto; background: #071323ed; border: 1px solid #35495d; border-radius: 11px }
+.switch, .tools { padding: 3px }
+#full { width: 46px; height: 46px }
+.switch button { font-size: 14px; padding: 0 16px; font-weight: 550; gap: 8px }
+button[aria-pressed=true] { color: white; background: #20394c }
+i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #8293a5 }
+.online #live[aria-pressed=true] i { background: #65ffc8 }
+#orbit[aria-pressed=true] { color: var(--cyan) }
+button:hover, #full:hover { background: #29455e; color: white }
+button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px }
+#info { min-width: 0; font-size: 15px; color: #c4d6e5 }
+#project { font-size: 20px; font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px }
+#activity b { color: var(--accent); font-weight: 600 }
+#activity { font-variant-numeric: tabular-nums }
+#labels { pointer-events: none; position: fixed; inset: 0; overflow: hidden; z-index: 1 }
+.label {
+  position: absolute;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: #061423e0;
+  color: #edfaff;
+  font-weight: 500;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.label::after {
+  content: ''; position: absolute; width: 1px; height: 20px;
+  top: 100%; left: 50%; background: linear-gradient(var(--accent), transparent);
+}
+.label i { background: var(--accent); margin-right: 7px; vertical-align: 2px; width: 6px; height: 6px }
+header, footer, #labels { transition: opacity .25s }
+.clean :is(header, footer, #labels) { opacity: 0; visibility: hidden }
+.clean canvas { cursor: none }
+#error { position: fixed; top: 40%; left: 10%; right: 10%; z-index: 3; text-align: center }
+@media (max-width: 620px) {
+  h1 { font-size: 16px; gap: 6px }
+  h1 svg { width: 19px }
+  nav { gap: 6px }
+  #full { width: 40px; height: 40px }
+  .switch button { padding: 0 8px; font-size: 12px; height: 34px; gap: 4px }
+  #project { font-size: 16px }
+  #info, .label { font-size: 12px }
+  footer { align-items: end }
+}
+@media (max-width: 365px) { h1 svg { display: none } :root { --pad: 10px } }
+@media (prefers-reduced-motion: reduce) { header, footer, #labels { transition: none } }
+.label { pointer-events: auto; height: auto; display: block }
+.label:hover { color: white; background: #20455a }
+.label[hidden] { display: none }

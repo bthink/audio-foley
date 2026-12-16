@@ -1,0 +1,96 @@
+import { createServer } from 'node:http'
+import { mkdirSync, readFileSync, watchFile, unwatchFile } from 'node:fs'
+import { join, extname } from 'node:path'
+import { homedir } from 'node:os'
+import { execFile } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+
+const host = '127.0.0.1'
+const files = new Map([
+  ['/', 'index.html'], ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
+  ...['three.module.min.js', 'three.core.min.js'].map(name => ['/' + name, '../node_modules/three/build/' + name]),
+  ...['latin', 'latin-ext'].map(lang => ['/' + lang + '.woff2',
+    '../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-' + lang + '-wght-normal.woff2']),
+])
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' }
+
+export function cityServer(directory, { autoClose = false, config = new URL('../config.json', import.meta.url) } = {}) {
+  mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const file = join(directory, 'city.json')
+  const clients = new Set()
+  let timer
+  function scheduleStop(ms) {
+    if (autoClose) timer = setTimeout(() => server.close(), ms)
+  }
+  function snapshot() {
+    try {
+      const { megabase } = JSON.parse(readFileSync(config))
+      if (!megabase) return { error: 'Zapis wyłączony w config.json' }
+      const city = JSON.parse(readFileSync(file))
+      if (!Number.isInteger(city?.seq) || !city.projects || !Array.isArray(city.recent)) {
+        return { error: 'Nieprawidłowy zapis w city.json' }
+      }
+      return city
+    } catch (e) {
+      if (e.code === 'ENOENT' && e.path === file) return { seq: 0, projects: {}, recent: [] }
+      return { error: 'Sprawdź pliki city.json i config.json' }
+    }
+  }
+  function broadcast() {
+    const data = 'data: ' + JSON.stringify(snapshot()) + '\n\n'
+    for (const client of clients) client.write(data)
+  }
+  const server = createServer((req, res) => {
+    const origin = 'http://' + host + ':' + server.address().port
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
+    res.setHeader('Cache-Control', 'no-store')
+    if (req.method !== 'GET' || 'http://' + req.headers.host !== origin ||
+        (req.headers.origin && req.headers.origin !== origin)) {
+      return res.writeHead(403).end()
+    }
+    const route = req.url.split('?')[0]
+    if (route === '/events') {
+      clearTimeout(timer)
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      clients.add(res)
+      res.write('data: ' + JSON.stringify(snapshot()) + '\n\n')
+      res.on('close', () => {
+        clients.delete(res)
+        if (!clients.size) scheduleStop(30000)
+      })
+      return
+    }
+    const path = files.get(route)
+    if (!path) return res.writeHead(404).end()
+    try {
+      const content = readFileSync(new URL(path, import.meta.url))
+      res.writeHead(200, { 'Content-Type': types[extname(path)] }).end(content)
+    } catch {
+      res.writeHead(500).end('Missing asset. Run npm ci.')
+    }
+  })
+  server.once('listening', () => {
+    watchFile(file, { interval: 120 }, broadcast)
+    watchFile(config, { interval: 1000 }, broadcast)
+    scheduleStop(90000)
+  })
+  server.on('close', () => {
+    clearTimeout(timer)
+    unwatchFile(file, broadcast)
+    unwatchFile(config, broadcast)
+  })
+  return server
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const launch = process.argv.includes('--open')
+  const server = cityServer(join(homedir(), '.audio-foley/megabase'), launch)
+  server.listen(launch ? 0 : 47831, host, () => {
+    const url = 'http://' + host + ':' + server.address().port
+    console.log('AI Megabase   ' + url + '\nCtrl+C kończy podgląd.')
+    if (launch) execFile('/usr/bin/open', [url], err => {
+      if (err) console.error('Otwórz powyższy adres w przeglądarce.')
+    })
+  })
+}
