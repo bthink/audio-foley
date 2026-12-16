@@ -19,6 +19,9 @@ test('loopback stream reads initial state, observes updates and rejects foreign 
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port
+  const index = await fetch(base + '/index.html')
+  assert.equal(index.status, 200)
+  assert.equal(await index.text(), await (await fetch(base + '/')).text())
   assert.equal((await fetch(base + '/config.json')).status, 404)
   assert.equal((await fetch(base + '/events', { headers: { Origin: 'https://other.invalid' } })).status, 403)
   for (const asset of ['/app.js', '/city.js', '/archipelago.js']) {
