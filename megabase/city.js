@@ -335,8 +335,9 @@ function district(root, labels, pos, id, index, tint, mode) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   if (mode !== 'city') {
-    const build = mode === 'towns' ? town : island
-    const land = build(group, tint, seed, random(seed), agentColors)
+    const land = mode === 'towns'
+      ? town(group, tint, seed, random(seed), agentColors, index)
+      : island(group, tint, seed, random(seed), agentColors)
     return {
       pos, label, group, animate: land.animate, trigger: land.trigger, top: land.top,
       update(project) {

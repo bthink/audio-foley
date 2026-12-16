@@ -58,17 +58,18 @@ const roof = wedge()
 const round = new T.CylinderGeometry(1, 1, 1, 24)
 const pyramid = new T.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4)
 const spire = new T.ConeGeometry(1, 1, 8)
+const dial = new T.CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2)
 const leaf = new T.IcosahedronGeometry(1, 1)
 
 // Build in facade coordinates. Batch the entire waterfront by geometry.
 function assembly(parent, material = plaster) {
   const batches = new Map()
-  function frame(angle = 0, radius = 0) {
+  function frame(angle = 0, originX = 0, originZ = 0) {
     const s = Math.sin(angle), c = Math.cos(angle)
     return (shape, color, x, y, z, w, h, d = w, turn = 0) => {
       const matrix = new T.Matrix4().makeRotationY(angle + turn)
       matrix.scale(new T.Vector3(w, h, d))
-      matrix.setPosition(c * x + s * (radius + z), y, c * (radius + z) - s * x)
+      matrix.setPosition(originX + c * x + s * z, y, originZ + c * z - s * x)
       if (!batches.has(shape)) batches.set(shape, [])
       batches.get(shape).push([matrix, new T.Color(color)])
     }
@@ -162,77 +163,177 @@ function house(add, color, tile, floors, width, base, tower) {
   }
 }
 
-function waterfront(parent, count, level, seed, tint) {
-  const { frame, mount } = assembly(parent)
-  const add = frame()
-  const radius = 2.26 + count * .12
-  const heading = .56 + Math.sin(seed) * .16
-  const lots = count + 5
-  const terrace = radius - 1.34
-  add(round, stone, 0, .56, 0, terrace + .51, 1.12)
-  add(round, trim, 0, 1.1, 0, terrace + .54, .12)
-  const height = 4.65 + level * .64 + .2 * Math.cos(seed)
-  const floors = Math.floor((height - 1.2) / .88)
-  house(frame(heading), ivory, tiles[1], floors, 1.44, height - floors * .88, false)
-  add(round, timber, 0, height + .93, 0, .026, .74)
-  // Inner houses climb up to the summit. Keep the staircase open at the front.
-  const inner = 4 + Math.floor(count / 2)
-  for (let i = 1; i < inner; i++) {
-    const angle = heading + tau * i / inner
-    const base = 1.12 + (i % 3) * .22
-    const plot = frame(angle, terrace * .68)
-    if (i) plot(round, stone, 0, base / 2, 0, .89, base)
-    house(plot, i % 4 ? walls[(seed + i * 3) % walls.length] : tint,
-      tiles[i % 3], 2 + Math.floor(level / 2) + (i % 2), 1.42, base, i % 4 === 1)
-  }
-  // A covered passage connects the upper houses above the front steps.
-  const gate = frame(heading, terrace * .73)
-  const lintel = 2.64 + level * .14
-  for (const sign of [-1, 1]) {
-    gate(box, stone, sign * .66, lintel / 2, 0, .39, lintel, .93)
-    gate(box, trim, sign * .66, lintel - .28, 0, .45, .11, 1)
-  }
-  gate(box, stone, 0, lintel, 0, 1.77, .23, .95)
-  house(gate, walls[(seed + 2) % walls.length], tiles[seed % 3], 1 + Math.floor(level / 3), 1.62, lintel + .11, false)
-  const portal = frame(heading, terrace * .73 + .59)
-  railing(portal, lintel + .11, .26, 1.76)
-  portal(box, stone, 0, lintel, .1, 1.8, .2, .5)
-  for (let i = 0; i < lots; i++) {
-    const angle = heading + tau * i / lots + (i ? .21 * (1 - 2 * i / lots) : 0)
-    const reach = radius - .98 + .23 * Math.sin(seed + i * 7)
-    const plot = frame(angle, reach)
-    const base = .58 + (i % 3) * .21
-    plot(round, 0x75b9b7, 0, .024, 0, 1.27, .045)
-    plot(round, 0xc3e6d9, 0, .05, 0, 1.15, .03)
-    if (!i) {
-      for (let step = 0; step < 15; step++) {
-        const h = .13 + Math.min(step, 9) * .137 + Math.max(0, step - 9) * .07
-        plot(box, stone, 0, h / 2, 1.51 - step * .16, .94, h, .18)
-        for (const side of [-1, 1]) {
-          plot(box, deep, side * .46, h + .14, 1.51 - step * .16, .022, .3, .022)
-          plot(box, deep, side * .46, h + .29, 1.51 - step * .16, .035, .035, .17)
-        }
-      }
-      continue
-    }
-    plot(round, stone, 0, base / 2, 0, 1.08, base)
-    plot(round, trim, 0, base, 0, 1.09, .1)
-    plot(round, stone, 0, base + .06, 0, 1.04, .06)
-    railing(plot, base + .1, .95, .92)
-    if (i % 4 === 2) {
-      plot(round, timber, 0, base + .29, .46, .22, .42)
-      plot(leaf, 0x4c9874, 0, base + .78, .46, .34, .55)
-    } else {
-      const floors = 1 + (seed + i) % 2 + Number(i % 5 === 1)
-      house(plot, walls[(seed + i * 5) % walls.length], tiles[(seed + i) % 3],
-        floors, 1.24, base + .09, i % 4 === 3)
+// Sites run from the landmark out to the later extensions. Coordinates are
+// in the local street grid, before the whole town turns towards the camera.
+// Each site supplies x, z, starting floors and a preferred building type.
+const plans = [
+  { // A deep harbour with two unequal arms
+    pier: true,
+    sites: [
+      [-.85, -1.23, 4, 'clock'], [.56, -1.46, 3], [-1.97, -.45, 3, 'tower'], [1.84, -.91, 2],
+      [-2.19, .88, 2], [2.28, .42, 3, 'tower'], [-1.83, 2.14, 1], [.25, -.24, 0],
+      [1.57, -2.14, 2], [-.61, -2.51, 2], [2.46, 1.69, 1], [-2.77, -1.53, 1],
+      [.65, -2.74, 2], [-2.98, .08, 1],
+    ],
+  },
+  { // Two banks with a timber footbridge over the channel
+    bridge: true,
+    sites: [
+      [-1.49, -.56, 4, 'tower'], [1.54, .12, 3], [-1.66, .84, 2], [1.77, -1.28, 3, 'tower'],
+      [-2.71, -.94, 2], [2.43, 1.18, 1], [-1.41, -1.96, 2], [1.47, 2.03, 0],
+      [-2.75, .39, 1], [2.99, -.35, 2], [-2.11, 2.11, 1], [1.28, -2.51, 1],
+      [-2.6, -2.12, 2], [2.75, -1.77, 1],
+    ],
+  },
+  { // Long crooked street along a low breakwater
+    pier: true,
+    sites: [
+      [1.56, -.52, 3, 'tower'], [.22, -.13, 2], [-1.19, .13, 2], [-2.57, .61, 1],
+      [2.81, -1, 2], [-.64, -1.15, 2], [.87, 1.01, 1], [-1.85, -.99, 0],
+      [2.18, .74, 1], [-.51, 1.46, 1], [.71, -1.68, 2], [-2.16, 1.87, 1],
+      [1.98, -1.96, 1], [-2.97, -.68, 1],
+    ],
+  },
+  { // A steep citadel with a lower waterfront terrace
+    hill: true,
+    sites: [
+      [.08, -.42, 5, 'tower'], [-1.17, -.87, 3, 'tower'], [1.25, -.98, 3], [.85, .79, 2, 'tower'],
+      [-.71, .82, 2], [.13, -1.79, 3], [-2.01, .22, 1], [2.11, .12, 0],
+      [-1.89, 1.56, 2], [.43, 2.13, 1], [1.85, 1.55, 2], [-1.36, -2.16, 1],
+      [1.52, -2.28, 2], [-2.52, -1.06, 1],
+    ],
+  },
+  { // A wedge narrowing towards a lookout on the point
+    sites: [
+      [-1.23, -1.38, 4], [.14, -1.47, 3], [1.52, -1.26, 3, 'tower'], [-.57, -.27, 2],
+      [.8, -.01, 2], [.52, 1.28, 1], [.22, 2.62, 3, 'beacon'], [-2.49, -.95, 0],
+      [-1.9, .27, 2], [2.18, -.07, 1], [-.92, 1.17, 1], [-.51, -2.63, 2],
+      [.92, -2.54, 1], [2.66, -1.69, 1],
+    ],
+  },
+]
+
+function steps(plot, base, edge) {
+  const n = Math.ceil(base / .13)
+  for (let i = 0; i < n; i++) {
+    const h = base * (1 - i / n)
+    const z = edge + i * .145
+    plot(box, stone, 0, h / 2, z, .84, h, .16)
+    for (const sign of [-1, 1]) {
+      plot(box, deep, sign * .41, h + .14, z, .023, .3, .023)
+      plot(box, deep, sign * .41, h + .29, z, .033, .035, .16)
     }
   }
-  mount()
-  return { radius, height }
 }
 
-export function town(group, tint, seed, rnd, agents) {
+function jetty(plot, base, edge) {
+  for (let i = 0; i < 7; i++) {
+    plot(box, timber, 0, base - .07, edge + i * .13, .77, .12, .119)
+  }
+  for (const sign of [-1, 1]) {
+    for (const z of [.12, .74]) {
+      plot(round, timber, sign * .38, base * .57, edge + z, .063, base * 1.14)
+      plot(round, ivory, sign * .38, base * 1.14, edge + z, .068, .046)
+    }
+  }
+}
+
+function clockFace(plot, y) {
+  plot(dial, trim, 0, y, .69, .375, .375, .09)
+  plot(dial, ivory, 0, y, .75, .32, .32, .04)
+  plot(box, deep, .075, y, .782, .2, .04, .02)
+  plot(box, deep, 0, y + .09, .782, .036, .22, .02)
+  plot(box, trim, 0, y - .46, 0, 1.53, .09, 1.35)
+}
+
+function beacon(plot, base, floors) {
+  const top = base + floors * .88
+  for (let i = 0; i < floors; i++) {
+    plot(round, i % 2 ? walls[0] : ivory, 0, base + i * .88 + .44, 0, .54, .88)
+  }
+  plot(round, trim, 0, top, 0, .78, .15)
+  plot(round, deep, 0, top + .38, 0, .43, .69)
+  plot(round, 0xffee8e, 0, top + .4, 0, .45, .41)
+  plot(spire, tiles[0], 0, top + .96, 0, .58, .54)
+}
+
+function waterfront(parent, count, level, seed, tint, plan) {
+  const { frame, mount } = assembly(parent)
+  // Sample by site, so unlocking a new plot never reshuffles old streets.
+  const noise = key => {
+    const value = Math.sin(seed + key * 73.37) * 43758.5453
+    return value - Math.floor(value)
+  }
+  const mirror = noise(0) < .5 ? -1 : 1
+  const heading = .56 + (noise(1) - .5) * .75
+  const c = Math.cos(heading), s = Math.sin(heading)
+  const sites = plan.sites.slice(0, Math.min(14, 6 + count))
+  let radius = 0, height = 0, mast
+  const landing = sites.reduce((best, site, i) =>
+    site[1] > sites[best][1] ? i : best, 0)
+  for (const [i, [u, v, storeys, type]] of sites.entries()) {
+    const jitter = k => noise(10 * i + k + 2) - .5
+    const x = mirror * (u + jitter(0) * .26)
+    const z = v + jitter(1) * .29
+    const wx = c * x + s * z, wz = c * z - s * x
+    const angle = heading + jitter(2) * .54 + (i === landing ? 0 : .42 * Math.atan2(x, Math.abs(z) + .1))
+    const plot = frame(angle, wx, wz)
+    const tower = type === 'tower' || type === 'beacon' || (i > 3 && jitter(3) > .34)
+    const curved = tower || jitter(4) > .09
+    const shape = curved ? round : box
+    const width = 1.03 + jitter(5) * .17
+    const span = curved ? width : width * 1.8
+    const depth = curved ? width : 1.94
+    const rise = plan.hill ? Math.max(0, 1.95 - Math.hypot(x, z) * .82) : 0
+    const base = (i === landing ? .55 : .78 + jitter(6) * .44) + rise
+    const deck = base + .09
+    plot(shape, 0x75b9b7, 0, .018, 0, span * 1.18, .03, depth * 1.18)
+    plot(shape, 0xc3e6d9, 0, .044, 0, span * 1.08, .025, depth * 1.08)
+    plot(shape, stone, 0, base / 2, 0, span, base, depth)
+    plot(shape, trim, 0, base, 0, span * 1.015, .1, depth * 1.015)
+    plot(shape, stone, 0, base + .06, 0, span * .976, .06, depth * .976)
+    const edge = curved ? width * .92 : depth * .48
+    if (i === landing) {
+      if (plan.pier || type === 'beacon') jetty(plot, deck, edge)
+      else steps(plot, deck, edge)
+    } else if (z > 0 || !storeys) railing(plot, deck, edge, curved ? .79 : 1.53)
+    if (!storeys) {
+      for (const sign of [-1, 1]) {
+        plot(round, timber, sign * .38, deck + .21, 0, .2, .42)
+        plot(leaf, 0x4c9874, sign * .38, deck + .69, 0, .31, .48 + sign * .11)
+      }
+    } else {
+      const growth = i === 0 ? Math.ceil(level * .48) : Math.floor(level * (.32 + jitter(7) * .25))
+      const floors = storeys + growth
+      const color = i === 0 ? tint : walls[(seed + i * 5) % walls.length]
+      if (type === 'beacon') beacon(plot, deck, floors)
+      else {
+        house(plot, color, tiles[(seed + i) % 3], floors, 1.29 + jitter(8) * .32, deck, tower)
+        if (type === 'clock') clockFace(plot, deck + floors * .88 - .42)
+      }
+      const peak = deck + floors * .88 + (type === 'beacon' ? 1.23 : tower ? 1.1 : .65)
+      if (peak > height) {
+        height = peak
+        mast = { x: wx, z: wz }
+      }
+    }
+    radius = Math.max(radius, Math.hypot(x, z) + (i === landing ? 1.81 : 1.18))
+  }
+  if (plan.bridge) {
+    const bridge = frame(heading)
+    for (let i = -7; i <= 7; i++) bridge(box, timber, i * .14, .82, 0, .132, .14, .74)
+    for (const sign of [-1, 1]) {
+      railing(bridge, .9, sign * .35, 2.1)
+      bridge(box, timber, sign * .65, .42, 0, .14, .84, .64)
+    }
+  }
+  frame()(round, timber, mast.x, height + .21, mast.z, .026, .66)
+  mount()
+  return { radius, height, mast }
+}
+
+export function town(group, tint, seed, rnd, agents, index) {
+  const plan = plans[index % plans.length]
   const land = new T.Group(), boat = new T.Group()
   const reflection = new T.Group()
   reflection.scale.y = -.48
@@ -263,7 +364,7 @@ export function town(group, tint, seed, rnd, agents) {
     stage = key
     for (const mesh of land.children) mesh.dispose()
     land.clear()
-    const layout = waterfront(land, count, level, seed, tint)
+    const layout = waterfront(land, count, level, seed, tint, plan)
     // A compressed mirror below the translucent sea shares the instance buffers.
     for (const mesh of reflection.children) mesh.dispose()
     reflection.clear()
@@ -277,7 +378,7 @@ export function town(group, tint, seed, rnd, agents) {
     }
     radius = layout.radius
     height = layout.height
-    flag.position.y = height + 1.19
+    flag.position.set(layout.mast.x, height + .42, layout.mast.z)
   }
   function trigger(event, now) {
     if (attention && now < until && event.kind !== 'attention') return
@@ -305,7 +406,7 @@ export function town(group, tint, seed, rnd, agents) {
     }
     gulls.instanceMatrix.needsUpdate = true
     const a = phase + t * .13
-    const distance = radius + 1.25
+    const distance = Math.min(5.02, radius + .65)
     reflection.position.x = .055 * Math.sin(t * 2.7 + phase)
     boat.position.set(distance * Math.sin(a), .04 + .04 * Math.sin(2 * t), distance * Math.cos(a))
     boat.rotation.set(0, a, .065 * Math.sin(t * 2.4))
@@ -316,5 +417,5 @@ export function town(group, tint, seed, rnd, agents) {
     flag.scale.setScalar(until ? 1.65 + .32 * Math.sin(8 * t) : 1)
     flag.rotation.y = .56 + .22 * Math.sin(t * 3)
   }
-  return { grow, animate, trigger, top: () => (height + 1.62) * group.scale.y }
+  return { grow, animate, trigger, top: () => (height + 1.04) * group.scale.y }
 }
