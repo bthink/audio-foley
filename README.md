@@ -6,7 +6,7 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 
 1. W Finderze kliknij dwukrotnie [AI Megabase.command](AI%20Megabase.command). Potrzebujesz Node.js 20+ i przeglądarki z WebGL 2. Przy pierwszym uruchomieniu skrypt pobierze brakujące zależności przez npm. Potem ekran działa bez internetu.
 2. Przeciągnij okno na wybrany monitor. Wciśnij **F**, żeby włączyć pełny ekran, **R** dla powolnego obrotu i **H**, żeby ukryć przyciski i napisy. Kliknięcie sceny przywraca interfejs.
-3. **Miasto** i **Wyspy** pokazują te same dane. Przeglądarka pamięta wybór dla danego adresu i portu. Dwuklik w Finderze uruchamia serwer na nowym porcie, więc widok może wrócić do miasta.
+3. **Miasto** i **Wyspy** pokazują te same dane. Przeglądarka zapamiętuje ostatni wybór w ciasteczku dla `127.0.0.1` na rok. W tym samym profilu wybór działa także po ponownym uruchomieniu z Findera na innym porcie. Przy zablokowanych ciasteczkach zapis działa tylko dla bieżącego portu.
 4. **Demo** pokazuje przykładowe projekty w pamięci przeglądarki. **Na żywo** przywraca Twoje projekty wraz z postępem z czasu demonstracji. Pierwszy projekt tworzy pierwsze zdarzenie po uruchomieniu. Wcześniejsze rozmowy nie są importowane.
 5. Kliknij nazwę projektu, aby przybliżyć wieżę lub wyspę. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
 6. Zamknij kartę, by zakończyć renderowanie. Serwer uruchomiony dwuklikiem kończy pracę po 30 sekundach bez otwartych podglądów. Do tego czasu zostaw otwarte okno Terminala. Możesz też zakończyć proces klawiszami **Ctrl+C**.
