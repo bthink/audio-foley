@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -71,4 +71,46 @@ test('concurrent writers preserve totals and bound history', async t => {
   assert.equal(Object.values(projects)[0].modules, 72)
   assert.equal(recent.length, 64)
   assert.equal(recent[0].seq, 9)
+})
+
+test('Git roots, subdirectories and linked checkout metadata resolve to the same project', async t => {
+  const { dir, read, fire } = fixture(t)
+  mkdirSync(dir, { recursive: true })
+  const repo = join(dir, 'project')
+  const linked = join(dir, 'other name')
+  execFileSync('git', ['init', '-q', repo])
+  mkdirSync(join(repo, 'src'))
+  mkdirSync(join(linked, 'nested'), { recursive: true })
+  // Minimal Git metadata for a linked checkout, without creating a branch.
+  const meta = join(repo, '.git/worktrees/sample')
+  mkdirSync(meta, { recursive: true })
+  writeFileSync(join(meta, 'HEAD'), 'ref: refs/heads/sample\n')
+  writeFileSync(join(meta, 'commondir'), '../..\n')
+  writeFileSync(join(meta, 'gitdir'), join(linked, '.git') + '\n')
+  writeFileSync(join(linked, '.git'), 'gitdir: ' + meta + '\n')
+  await fire('Stop', { cwd: repo })
+  await fire('Stop', { cwd: join(repo, 'src') })
+  await fire('Stop', { cwd: join(linked, 'nested') }, 'complete')
+  const { projects } = read()
+  assert.equal(Object.keys(projects).length, 1)
+  assert.equal(Object.values(projects)[0].modules, 3)
+  assert.equal(Object.values(projects)[0].name, 'project')
+})
+
+test('explicit merge keeps the original backup, sequence, totals and event references', async t => {
+  const { dir, path, read, fire } = fixture(t)
+  mkdirSync(dir, { recursive: true })
+  await fire('Stop', { cwd: '/old/sample' })
+  await fire('Stop', { cwd: '/new/sample' })
+  const before = read()
+  const [old, target] = before.recent.map(event => event.project)
+  const merge = () => execFileSync('perl', ['-Imegabase', '-MRecorder', '-e',
+    'Recorder::merge_projects(@ARGV)', dir, target, old], { stdio: 'pipe' })
+  merge()
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'city-before-merge-2.json'))), before)
+  assert.equal(read().seq, 2)
+  assert.deepEqual(read().recent.map(event => event.project), [target, target])
+  assert.deepEqual(read().projects, { [target]: { ...before.projects[target], first: 1, modules: 2 } })
+  assert.throws(merge)
+  assert.equal(JSON.parse(readFileSync(path)).projects[target].modules, 2)
 })
