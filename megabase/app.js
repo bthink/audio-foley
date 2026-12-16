@@ -13,6 +13,30 @@ function showError(message) {
   el('error').textContent = message
 }
 
+// Finder starts a new loopback port each time. Cookies follow the host across ports.
+function rememberWorld(id) {
+  try {
+    document.cookie = 'audioFoleyWorld=' + id + '; Path=/; Max-Age=31536000; SameSite=Strict'
+  } catch {}
+  try { localStorage.setItem('megabase.world', id) } catch {}
+}
+
+function savedWorld() {
+  try {
+    const saved = document.cookie.match(/(?:^|;\s*)audioFoleyWorld=(city|islands)(?:;|$)/)
+    if (saved) return saved[1]
+  } catch {}
+  // Migrate the previous port-specific setting when available.
+  try {
+    const previous = localStorage.getItem('megabase.world')
+    if (previous === 'city' || previous === 'islands') {
+      rememberWorld(previous)
+      return previous
+    }
+  } catch {}
+  return 'city'
+}
+
 function start() {
   const world = createWorld(document.querySelector('canvas'), el('labels'))
   let live = { seq: 0, recent: [], projects: {} }
@@ -40,15 +64,13 @@ function start() {
     el('islands').setAttribute('aria-pressed', islands)
     if (world.setIslands(islands)) show(demo || live, [], true)
   }
-  let preference
-  try { preference = localStorage.getItem('megabase.world') } catch {}
   for (const id of ['city', 'islands']) {
     el(id).onclick = () => {
       selectWorld(id === 'islands')
-      try { localStorage.setItem('megabase.world', id) } catch {}
+      rememberWorld(id)
     }
   }
-  selectWorld(preference === 'islands')
+  selectWorld(savedWorld() === 'islands')
   stream.onmessage = ({ data }) => {
     const next = JSON.parse(data)
     status = next.error || ''
