@@ -18,6 +18,53 @@ for (let i = 0; i < prism.attributes.position.count; i++) {
 }
 prism.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
 
+// Shade the six faces separately. Project the luminous axis into each
+// fragment's view ray so the core stays inside the shard as the camera turns.
+const glass = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  vertexShader: `
+    varying vec3 localPos, eye, tint, viewPos;
+    void main() {
+      mat4 transform = modelViewMatrix * instanceMatrix;
+      vec4 p = transform * vec4(position, 1.);
+      viewPos = p.xyz;
+      eye = inverse(transform)[3].xyz;
+      localPos = position;
+      tint = instanceColor;
+      gl_Position = projectionMatrix * p;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 localPos, eye, tint, viewPos;
+    void main() {
+      vec3 n = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
+      vec3 v = normalize(-viewPos);
+      float rim = pow(1. - abs(dot(n, v)), 3.);
+      vec3 reflected = reflect(-v, n);
+      float light = max(0., dot(reflected, normalize(vec3(-.5, .8, .35))));
+      float flash = pow(light, 14.) + .42 * pow(abs(reflected.y), 8.);
+
+      vec3 ray = eye - localPos;
+      float t = dot(localPos.xz, ray.xz) / max(.001, dot(ray.xz, ray.xz));
+      vec3 axis = localPos - ray * t;
+      float core = exp(-6. * dot(axis.xz, axis.xz) - 13. * pow(abs(axis.y - .46), 2.));
+
+      float h = localPos.y;
+      float radius = min(.96 + h * .04 / .74, (1. - h) / .26);
+      float edge = min(radius - length(localPos.xz), abs(h - .74));
+      float glint = 1. - smoothstep(0., max(.002, fwidth(edge) * .78), edge);
+      float band = .5 + .5 * sin(h * 74. + localPos.x * 2.);
+      float face = .48 + .42 * n.x + .28 * n.y + .05 * band;
+      vec3 color = tint * (face + core * 1.65 + rim + flash);
+      color += vec3(.45 * core * core + .6 * flash + .35 * glint + .18 * rim);
+      float alpha = .31 + .42 * core + .38 * rim + .22 * glint + .24 * flash;
+      gl_FragColor = vec4(color, min(.94, alpha));
+      #include <colorspace_fragment>
+    }
+  `,
+})
+
 function batch(parent, shape, material, count) {
   const mesh = new T.InstancedMesh(shape, material, count)
   parent.add(mesh)
@@ -70,7 +117,7 @@ export function formation(parent, tint, rand, agents, glow) {
     place(base, i, i * 2.4, 2.4 + rand() * .8, -.2, .5 + rand() * .65,
       .45 + rand() * .72, rand(), 0x263055)
   }
-  const gems = batch(parent, prism, luminous, 26)
+  const gems = batch(parent, prism, glass, 26)
   const shades = [], shards = []
   for (let i = 0; i < gems.count; i++) {
     const shade = new T.Color(tint).lerp(new T.Color(0xffffff), rand() * .09)
@@ -116,7 +163,7 @@ export function formation(parent, tint, rand, agents, glow) {
     animate(now, reduced) {
       const age = (now - start) / 1400
       const pulse = reduced ? 0 : Math.sin(now * .002 + offset)
-      halo.material.opacity = (warning ? 1.6 : .52) + .21 * pulse
+      halo.material.opacity = (warning ? 1.25 : .37) + .12 * pulse
       spark.visible = !reduced && !warning && age < 1
       if (spark.visible) {
         spark.position.y = age * height
