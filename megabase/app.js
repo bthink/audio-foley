@@ -1,5 +1,6 @@
 import { createWorld } from './city.js'
 
+const worlds = ['city', 'islands', 'forest']
 const el = id => document.getElementById(id)
 const descriptions = {
   start: 'Nowy prompt', 'tool-pre': 'Uruchomienie narzędzia', 'tool-post': 'Użycie narzędzia',
@@ -23,13 +24,15 @@ function rememberWorld(id) {
 
 function savedWorld() {
   try {
-    const saved = document.cookie.match(/(?:^|;\s*)audioFoleyWorld=(city|islands)(?:;|$)/)
-    if (saved) return saved[1]
+    const saved = document.cookie.match(/(?:^|;\s*)audioFoleyWorld=([^;]+)(?:;|$)/)
+    if (saved && worlds.includes(saved[1])) return saved[1]
+    if (saved) return 'forest'
   } catch {}
   // Migrate the previous port-specific setting when available.
   try {
     const previous = localStorage.getItem('megabase.world')
-    if (previous === 'city' || previous === 'islands') {
+    if (previous && !worlds.includes(previous)) return 'forest'
+    if (worlds.includes(previous)) {
       rememberWorld(previous)
       return previous
     }
@@ -44,7 +47,7 @@ function start() {
   const stream = new EventSource('/events')
   function show(state, events = [], replace = false) {
     const event = state.recent.at(-1)
-    world.update(state.projects, events, replace, event?.project)
+    world.update(state.projects, events, replace, state.recent)
     if ((!demo && status) || !event) {
       el('project').textContent = ''
       el('activity').textContent = status || 'Wyślij prompt w Codexie lub Claude Code. Możesz też włączyć demo.'
@@ -58,19 +61,20 @@ function start() {
     el('activity').replaceChildren(source, ' · ' + descriptions[event.kind] + ' · ' +
       clock.format(event.at) + ' · Moduły: ' + number.format(project.modules))
   }
-  function selectWorld(islands) {
-    document.body.classList.toggle('islands', islands)
-    el('city').setAttribute('aria-pressed', !islands)
-    el('islands').setAttribute('aria-pressed', islands)
-    if (world.setIslands(islands)) show(demo || live, [], true)
+  function selectWorld(id) {
+    for (const name of worlds) {
+      document.body.classList.toggle(name, name === id)
+      el(name).setAttribute('aria-pressed', name === id)
+    }
+    if (world.setWorld(id)) show(demo || live, [], true)
   }
-  for (const id of ['city', 'islands']) {
+  for (const id of worlds) {
     el(id).onclick = () => {
-      selectWorld(id === 'islands')
+      selectWorld(id)
       rememberWorld(id)
     }
   }
-  selectWorld(savedWorld() === 'islands')
+  selectWorld(savedWorld())
   stream.onmessage = ({ data }) => {
     const next = JSON.parse(data)
     status = next.error || ''
@@ -107,11 +111,12 @@ function start() {
     function tick() {
       if (document.hidden) return
       const project = String([0, 1, 0, 2, 1, 3, 0, 4, 2, 4][step % 10])
-      const kind = ['start', 'tool-pre', 'build', 'tool-post', 'complete'][step % 5]
+      const kind = step % 20 === 6 ? 'attention'
+        : ['start', 'tool-pre', 'build', 'tool-post', 'complete'][step % 5]
       const district = projects[project]
-      if (kind !== 'tool-pre') district.modules++
+      if (kind !== 'tool-pre' && kind !== 'attention') district.modules++
       const event = { project, kind, source: district.source, at: Date.now() }
-      demo.recent = [event]
+      demo.recent = [...demo.recent.slice(-63), event]
       show(demo, [event], step++ === 0)
     }
     tick()

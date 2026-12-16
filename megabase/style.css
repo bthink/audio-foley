@@ -101,14 +101,23 @@ header, footer, #labels { transition: opacity .25s }
 .islands h1 svg { color: #fff3cc }
 .islands #info { color: white; text-shadow: 0 1px 5px #061423 }
 .islands #info b { background: #102139dd; border-radius: 4px; padding: 1px 4px }
-@media (max-width: 720px) {
+@media (max-width: 835px) {
   nav { gap: 6px }
   .switch button { padding: 0 8px; font-size: 12px; height: 34px; gap: 4px }
 }
-@media (max-width: 510px) {
+@media (max-width: 590px) {
   h1 { display: none }
   nav { width: 100%; justify-content: center }
 }
-@media (max-width: 355px) {
+@media (max-width: 412px) {
   .switch button { padding: 0 5px }
+}
+
+.forest h1 svg, .forest #orbit[aria-pressed=true] { color: #98ffda }
+.forest :is(.switch, .tools, #full, .label) { background: #071e23ed; border-color: #31665d }
+.forest button[aria-pressed=true], .forest button:hover { background: #21574d; color: #d4fff0 }
+@media (max-width: 365px) {
+  nav { gap: 3px }
+  .switch button { padding: 0 4px; min-width: 32px; font-size: 11px }
+  #full { width: 32px; min-width: 32px }
 }

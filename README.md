@@ -6,14 +6,14 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 
 1. W Finderze kliknij dwukrotnie [AI Megabase.command](AI%20Megabase.command). Potrzebujesz Node.js 20+ i przeglądarki z WebGL 2. Przy pierwszym uruchomieniu skrypt pobierze brakujące zależności przez npm. Potem ekran działa bez internetu.
 2. Przeciągnij okno na wybrany monitor. Wciśnij **F**, żeby włączyć pełny ekran, **R** dla powolnego obrotu i **H**, żeby ukryć przyciski i napisy. Kliknięcie sceny przywraca interfejs.
-3. **Miasto** i **Wyspy** pokazują te same dane. Przeglądarka zapamiętuje ostatni wybór w ciasteczku dla `127.0.0.1` na rok. W tym samym profilu wybór działa także po ponownym uruchomieniu z Findera na innym porcie. Przy zablokowanych ciasteczkach zapis działa tylko dla bieżącego portu.
+3. **Miasto**, **Wyspy** i **Las** pokazują te same dane. Przeglądarka zapamiętuje ostatni wybór w ciasteczku dla `127.0.0.1` na rok. W tym samym profilu wybór działa także po ponownym uruchomieniu z Findera na innym porcie. Przy zablokowanych ciasteczkach zapis działa tylko dla bieżącego portu.
 4. **Demo** pokazuje przykładowe projekty w pamięci przeglądarki. **Na żywo** przywraca Twoje projekty wraz z postępem z czasu demonstracji. Pierwszy projekt tworzy pierwsze zdarzenie po uruchomieniu. Wcześniejsze rozmowy nie są importowane.
-5. Kliknij nazwę projektu, aby przybliżyć wieżę lub wyspę. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
+5. Kliknij nazwę projektu, aby przybliżyć wieżę, wyspę lub drzewo. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
 6. Zamknij kartę, by zakończyć renderowanie. Serwer uruchomiony dwuklikiem kończy pracę po 30 sekundach bez otwartych podglądów. Do tego czasu zostaw otwarte okno Terminala. Możesz też zakończyć proces klawiszami **Ctrl+C**.
 
 ### Jak rosną projekty
 
-Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę lub wyspę. Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
+Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę, wyspę lub drzewo. Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
 
 Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
 
@@ -22,6 +22,10 @@ W Archipelago domki, wiatrak i zamek powstają na głównej wyspie do 220 moduł
 Od 240 modułów każde podwojenie licznika daje cztery nowe osady. Przy 1000 modułów jest ich 12, przy 10 000 jest ich 25, a przy 100 000 jest ich 38. Układ wynika z identyfikatora projektu i liczby modułów, więc istniejące projekty od razu pokazują cały osiągnięty etap.
 
 Flaga i sterowiec mają kolor projektu. Dym nad flagą sygnalizuje aktywność agenta, a czerwony dym oznacza prośbę o zgodę.
+
+W świecie **Las** (Eternal Forest) każdy projekt ma własne drzewo. Identyfikator projektu określa kształt i odcień drzewa. Przy kolejnych etapach wzrostu pień grubieje, korzenie sięgają dalej, a korona zyskuje gałęzie, liście i kwiaty. Podwojenie liczby modułów w dużym projekcie daje około trzech etapów wzrostu.
+
+Podczas pracy agenta światło biegnie od korzeni do korony. Czerwone świetliki oznaczają prośbę o zgodę i wracają do zwykłego koloru po kolejnym zdarzeniu tego projektu. Po ponownym otwarciu widoku aplikacja odtwarza ostrzeżenia z ostatnich 64 zdarzeń. Przy ograniczonym ruchu świetliki zachowują kolor, a animacje lasu zatrzymują się.
 
 ### Dane i tryby pracy
 
