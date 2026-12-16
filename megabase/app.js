@@ -1,3 +1,4 @@
+import { panorama, projectPanel } from './projects.js'
 import { createWorld } from './city.js'
 
 const el = id => document.getElementById(id)
@@ -45,12 +46,48 @@ function start() {
   let live = { seq: 0, recent: [], projects: {} }
   let demo, interval, status = 'Łączenie…'
   const stream = new EventSource('/events')
+  let order = [], layoutKey
+  const panel = projectPanel(async (action, id) => {
+    if (demo) {
+      if (action === 'center') demo.center = id
+      else {
+        demo.projects[id].archived = action === 'archive'
+        if (demo.center === id) delete demo.center
+      }
+      show(demo)
+      return
+    }
+    const response = await fetch('/projects/' + action + '/' + id, { method: 'POST' })
+    if (!response.ok) throw new Error('Project settings')
+    // The server broadcasts the locked snapshot to every open view.
+  }, () => {
+    order = []
+    show(demo || live, [], true)
+  })
+  el('manage').onclick = () => {
+    panel.dialog.showModal()
+    panel.render(demo || live, Boolean(demo), order)
+  }
   function show(state, events = [], replace = false) {
-    const event = state.recent.at(-1)
-    world.update(state.projects, events, replace, state.recent)
+    const hidden = Object.keys(state.projects).filter(id => state.projects[id].archived).sort()
+    const key = JSON.stringify([Boolean(demo), state.center, hidden])
+    if (layoutKey !== key || order.some(id => !state.projects[id])) {
+      layoutKey = key
+      order = []
+      replace = true
+    }
+    const entries = panorama(state, order)
+    order = entries.map(item => item.id)
+    const recent = state.recent.filter(e => state.projects[e.project] && !state.projects[e.project].archived)
+    const event = recent.at(-1)
+    world.update(entries, events, replace, recent)
+    panel.render(state, Boolean(demo), order)
     if ((!demo && status) || !event) {
       el('project').textContent = ''
-      el('activity').textContent = status || 'Wyślij prompt w Codexie lub Claude Code. Możesz też włączyć demo.'
+      el('activity').textContent = (!demo && status) ||
+        (!entries.length && hidden.length ? 'Wszystkie projekty są w archiwum. Otwórz Projekty, aby je przywrócić.'
+          : entries.length ? 'Brak ostatnich zdarzeń w widocznych projektach.'
+            : 'Wyślij prompt w Codexie lub Claude Code. Możesz też włączyć demo.')
       return
     }
     const project = state.projects[event.project]
@@ -91,6 +128,7 @@ function start() {
     }
     const events = next.recent.filter(e => e.seq > live.seq && Date.now() - e.at < 3000)
     const reset = next.seq < live.seq
+    if (reset && !demo) order = []
     live = next
     if (!demo) show(live, events, reset)
   }
@@ -158,8 +196,9 @@ function start() {
   el('hide').onclick = () => document.body.classList.toggle('clean')
   document.querySelector('canvas').onclick = () => document.body.classList.remove('clean')
   document.onkeydown = e => {
+    if (panel.dialog.open) return
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
-    const action = { h: 'hide', f: 'full', r: 'orbit', 0: 'reset' }[e.key.toLowerCase()]
+    const action = { p: 'manage', h: 'hide', f: 'full', r: 'orbit', 0: 'reset' }[e.key.toLowerCase()]
     if (action) el(action).click()
     if (e.key === 'Escape') document.body.classList.remove('clean')
   }

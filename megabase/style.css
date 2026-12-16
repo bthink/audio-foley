@@ -125,3 +125,41 @@ header, footer, #labels { transition: opacity .25s }
 .forest h1 svg, .forest #orbit[aria-pressed=true] { color: #98ffda }
 .forest :is(.switch, .tools, #full, .label) { background: #071e23ed; border-color: #31665d }
 .forest button[aria-pressed=true], .forest button:hover { background: #21574d; color: #d4fff0 }
+
+#manage { gap: 7px; padding: 0 10px; font-size: 14px; font-weight: 550 }
+#manage span { margin-right: 4px }
+@media (max-width: 700px) {
+  #manage { padding: 0 }
+  #manage span { display: none }
+}
+dialog {
+  color-scheme: dark;
+  color: #eefaff;
+  background: #0a1929;
+  width: min(420px, 85vw);
+  max-height: 78dvh;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #35495d;
+  border-radius: 16px;
+  box-shadow: 0 16px 70px #0008;
+}
+dialog::backdrop { background: #030b18aa; backdrop-filter: blur(4px) }
+.panel-title, .project-row { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.panel-title button { font-size: 24px }
+dialog h2 { font-size: 22px; margin: 0 }
+dialog h3 { margin: 24px 0 6px; font-size: 16px }
+dialog label { display: block; margin: 18px 0 7px; font-weight: 600 }
+dialog select {
+  font: inherit; font-size: 15px; color: white; width: 100%; padding: 10px;
+  background: #152c40; border-radius: 8px; border: 1px solid #456076;
+}
+dialog p, .project-row small { font-size: 13px; color: #b7c9dc; line-height: 1.45; margin: 8px 0 }
+.project-row { border-top: 1px solid #28394b; padding: 10px 0 }
+.project-row strong { display: block; font-size: 15px; overflow-wrap: anywhere }
+.project-row button, #arrange {
+  flex-shrink: 0; border: 1px solid #35495d; font-size: 13px; padding: 0 11px; height: 34px;
+}
+#arrange, #archived-projects button { color: var(--cyan) }
+#save-error { color: #ffaf9a }
+#demo-note { color: var(--amber) }
+dialog :disabled { opacity: .6; cursor: wait }

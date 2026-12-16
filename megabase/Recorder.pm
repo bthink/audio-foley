@@ -91,6 +91,29 @@ sub edit {
     rename $tmp, $path or die $!;
 }
 
+# View changes use the same lock as agent events and never advance seq.
+sub manage {
+    my ($dir, $action, $id) = @_;
+    edit($dir, sub {
+        my ($state) = @_;
+        if ($action eq 'center' && ($id eq 'largest' || $id eq 'chronological')) {
+            $state->{center} = $id;
+            return;
+        }
+        my $project = $state->{projects}{$id} or die "Unknown project";
+        if ($action eq 'center' && !$project->{archived}) {
+            $state->{center} = $id;
+        } elsif ($action eq 'archive') {
+            $project->{archived} = JSON::PP::true;
+            delete $state->{center} if ($state->{center} // '') eq $id;
+        } elsif ($action eq 'restore') {
+            delete $project->{archived};
+        } else {
+            die "Invalid action";
+        }
+    });
+}
+
 # Only merge an explicitly identified pair. Keep the original snapshot as a
 # private hard link before the atomic replacement, under the same writer lock.
 sub merge_projects {
@@ -100,6 +123,7 @@ sub merge_projects {
         my ($state) = @_;
         my $to = $state->{projects}{$target} or die "Unknown destination";
         my $from = delete $state->{projects}{$old} or die "Unknown source";
+        $state->{center} = $target if ($state->{center} // '') eq $old;
         $to->{modules} += $from->{modules};
         $to->{first} = $from->{first} if $from->{first} < $to->{first};
         for my $event (@{$state->{recent}}) {

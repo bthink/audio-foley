@@ -3,14 +3,14 @@ import { mkdirSync, readFileSync, watchFile, unwatchFile } from 'node:fs'
 import { join, extname } from 'node:path'
 import { homedir } from 'node:os'
 import { execFile } from 'node:child_process'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 
 const host = '127.0.0.1'
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
   ['/towns.js', 'towns.js'],
-  ['/forest.js', 'forest.js'],
+  ['/forest.js', 'forest.js'], ['/projects.js', 'projects.js'],
   ['/archipelago.js', 'archipelago.js'], ['/territory.js', 'territory.js'],
   ...['three.module.min.js', 'three.core.min.js'].map(name => ['/' + name, '../node_modules/three/build/' + name]),
   ...['latin', 'latin-ext'].map(lang => ['/' + lang + '.woff2',
@@ -49,11 +49,26 @@ export function cityServer(directory, { autoClose = false, config = new URL('../
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
     res.setHeader('Cache-Control', 'no-store')
-    if (req.method !== 'GET' || 'http://' + req.headers.host !== origin ||
+    if ('http://' + req.headers.host !== origin ||
         (req.headers.origin && req.headers.origin !== origin)) {
       return res.writeHead(403).end()
     }
     const route = req.url.split('?')[0]
+    if (req.method !== 'GET') {
+      const match = route.match(/^\/projects\/(center|archive|restore)\/(largest|chronological|[a-f0-9]{16})$/)
+      if (req.method !== 'POST' || req.headers.origin !== origin || !match) return res.writeHead(403).end()
+      const [, action, id] = match
+      const state = snapshot()
+      if (state.error || (!Object.hasOwn(state.projects, id) &&
+          !(action === 'center' && ['largest', 'chronological'].includes(id)))) return res.writeHead(400).end()
+      const lib = fileURLToPath(new URL('.', import.meta.url))
+      execFile('/usr/bin/perl', ['-I' + lib, '-MRecorder', '-e', 'Recorder::manage(@ARGV)', '--',
+        directory, action, id], error => {
+        if (error) return res.writeHead(409).end()
+        res.writeHead(204).end()
+      })
+      return
+    }
     if (route === '/events') {
       clearTimeout(timer)
       res.writeHead(200, { 'Content-Type': 'text/event-stream' })

@@ -39,6 +39,10 @@
       <div id="activity" role="status">Łączenie…</div>
     </div>
     <div class="tools">
+      <button id="manage" aria-label="Projekty" title="Projekty i układ (P)" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12"/></svg>
+        <span>Projekty</span>
+      </button>
       <button id="orbit" aria-label="Automatyczny obrót" title="Automatyczny obrót (R)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="2"/><circle cx="5" cy="18" r="1.7" fill="currentColor"/></svg>
       </button>
@@ -50,6 +54,27 @@
       </button>
     </div>
   </footer>
+  <dialog id="settings" aria-labelledby="heading">
+    <div class="panel-title">
+      <h2 id="heading">Projekty</h2>
+      <form method="dialog"><button aria-label="Zamknij" autofocus>×</button></form>
+    </div>
+    <p id="demo-note" hidden>Zmiany w Demo znikną po powrocie do trybu Na żywo.</p>
+    <label for="center">Centrum panoramy</label>
+    <select id="center">
+      <option value="largest">Największy projekt</option>
+      <option value="chronological">Chronologicznie od pierwszego projektu</option>
+      <optgroup id="pins" label="Przypnij projekt"></optgroup>
+    </select>
+    <p id="layout-note">Kolejność ustala się przy otwarciu widoku. Nowe projekty pojawiają się na końcu.</p>
+    <button id="arrange">Przelicz układ teraz</button>
+    <p id="save-error" role="alert" hidden>Nie udało się zapisać zmiany. Sprawdź połączenie z serwerem.</p>
+    <h3>W panoramie</h3>
+    <div id="visible-projects"></div>
+    <h3>Archiwum</h3>
+    <p>Ukryte projekty nadal zbierają moduły. Możesz je przywrócić w każdej chwili.</p>
+    <div id="archived-projects"></div>
+  </dialog>
   <p id="error" role="alert" hidden></p>
 </body>
 </html>

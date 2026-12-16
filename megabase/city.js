@@ -586,7 +586,7 @@ export function createWorld(canvas, labels) {
     fixedDistance = undefined
   }
 
-  function update(projects, events, replace, recent) {
+  function update(entries, events, replace, recent) {
     const active = recent.at(-1)?.project
     if (replace) {
       clear(root)
@@ -594,22 +594,21 @@ export function createWorld(canvas, labels) {
       districts.clear()
       routes.length = 0
       focus = null
+      fixedDistance = undefined
+      lockNextFrame = false
+      zoom = 1
     }
-    const entries = Object.entries(projects).sort((a, b) => a[1].first - b[1].first)
-    if (!entries.length) entries.push(['empty', { name: '', modules: 0 }])
-    if (districts.has('empty') && entries[0][0] !== 'empty') return update(projects, events, true, recent)
     const latest = new Map()
     if (mode === 'forest') {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
-    for (const [id, project] of entries) {
+    for (const { id, project, index } of entries) {
       if (!districts.has(id)) {
-        const index = districts.size
-        const pos = position(index)
+        const pos = position(districts.size)
         if (mode === 'towns') pos.multiplyScalar(1.16)
         if (mode === 'forest') pos.applyAxisAngle(upAxis, Math.PI / 4 - azimuth)
-        const tint = id === 'empty' ? silver : projectColors[index % projectColors.length]
+        const tint = projectColors[index % projectColors.length]
         let nearest
         for (const { pos: other } of districts.values()) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
@@ -700,7 +699,7 @@ export function createWorld(canvas, labels) {
       const y = focus === d ? Math.max(86, offset) : offset
       const w = Math.min(245, d.label.textContent.length * 9 + 34)
       const x = T.MathUtils.clamp(projectedX, w / 2 + 5, innerWidth - w / 2 - 5)
-      const hidden = id === 'empty' || (focus && focus !== d) || point.z > 1 || y < 74 || y > innerHeight - 106 ||
+      const hidden = (focus && focus !== d) || point.z > 1 || y < 74 || y > innerHeight - 106 ||
         projectedX < 0 || projectedX > innerWidth ||
         bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (daylight ? 30 : 39))
       if (d.label.hidden !== Boolean(hidden)) d.label.hidden = Boolean(hidden)

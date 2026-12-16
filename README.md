@@ -11,9 +11,21 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 5. Kliknij nazwę projektu, aby przybliżyć wieżę, wyspę, miasteczko lub drzewo. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
 6. Zamknij kartę, by zakończyć renderowanie. Serwer uruchomiony dwuklikiem kończy pracę po 30 sekundach bez otwartych podglądów. Do tego czasu zostaw otwarte okno Terminala. Możesz też zakończyć proces klawiszami **Ctrl+C**.
 
+### Centrum i archiwum
+
+Wybierz **Projekty** w prawym dolnym rogu lub naciśnij **P**. Ustawienia są wspólne dla wszystkich światów i zapisywane lokalnie w `city.json`. Demo ma oddzielne, tymczasowe ustawienia.
+
+- **Największy projekt** zajmuje środek domyślnie. Pozostałe są rozmieszczane według malejącej liczby modułów. Przy remisie pierwszeństwo ma wcześniejszy projekt.
+- **Chronologicznie** ustawia projekty według pierwszej aktywności.
+- **Przypnij projekt** pozwala wybrać stałe centrum. Pozostałe projekty są rozmieszczane według wielkości.
+
+Układ jest ustalany przy otwarciu widoku i zmianie ustawień. Nowe projekty dochodzą na końcu. **Przelicz układ teraz** uwzględnia najnowsze liczniki. **Archiwizuj** ukrywa projekt we wszystkich światach. Moduły nadal przybywają. **Przywróć** pokazuje projekt z całym postępem. Archiwizacja przypiętego projektu przywraca domyślny wybór centrum.
+
 ### Jak rosną projekty
 
-Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę, wyspę, miasteczko lub drzewo. Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
+W repozytorium Git wszystkie worktree i podkatalogi kierują nowe zdarzenia do głównego katalogu repozytorium. GitHub i sieć nie są potrzebne. Poza repozytorium lub gdy Git nie rozpozna katalogu, identyfikatorem pozostaje skrót ścieżki `cwd`. Niezależne katalogi o tej samej nazwie pozostają osobne. Dawne wpisy po usuniętych worktree wymagają potwierdzenia ich tożsamości przed scaleniem.
+
+Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
 
 Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
 

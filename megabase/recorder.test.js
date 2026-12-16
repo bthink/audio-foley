@@ -114,3 +114,19 @@ test('explicit merge keeps the original backup, sequence, totals and event refer
   assert.throws(merge)
   assert.equal(JSON.parse(readFileSync(path)).projects[target].modules, 2)
 })
+
+test('an archived non-Git project still receives agent progress under the same ID', async t => {
+  const { dir, read, fire } = fixture(t)
+  mkdirSync(dir, { recursive: true })
+  await fire('Stop')
+  const id = read().recent[0].project
+  const manage = action => execFileSync('perl', ['-Imegabase', '-MRecorder', '-e',
+    'Recorder::manage(@ARGV)', dir, action, id])
+  manage('archive')
+  await fire('UserPromptSubmit')
+  assert.equal(read().projects[id].archived, true)
+  assert.equal(read().projects[id].modules, 2)
+  manage('restore')
+  assert.equal(read().projects[id].archived, undefined)
+  assert.equal(read().projects[id].modules, 2)
+})
