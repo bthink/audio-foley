@@ -257,7 +257,17 @@ function beacon(plot, base, floors) {
   plot(spire, tiles[0], 0, top + .96, 0, .58, .54)
 }
 
-function waterfront(parent, count, level, seed, tint, plan) {
+function scaffolding(plot, eaves, color) {
+  for (const x of [-.54, 0, .54]) {
+    plot(box, timber, x, eaves - .38, .92, .055, 1.64, .055)
+  }
+  for (const y of [eaves - .92, eaves - .04]) {
+    plot(box, timber, 0, y, .83, 1.25, .075, .36)
+    plot(box, color, 0, y + .33, .95, 1.16, .085, .06)
+  }
+}
+
+function waterfront(parent, count, level, extensions, seed, tint, plan) {
   const { frame, mount } = assembly(parent)
   // Sample by site, so unlocking a new plot never reshuffles old streets.
   const noise = key => {
@@ -267,7 +277,12 @@ function waterfront(parent, count, level, seed, tint, plan) {
   const mirror = noise(0) < .5 ? -1 : 1
   const heading = .56 + (noise(1) - .5) * .75
   const c = Math.cos(heading), s = Math.sin(heading)
-  const sites = plan.sites.slice(0, Math.min(14, 6 + count))
+  const sites = plan.sites.slice(0, count)
+  // Rotate through occupied plots only, leaving the planted square intact.
+  const buildings = sites.filter(site => site[2]).length
+  const completed = Math.floor(extensions / buildings)
+  const next = extensions % buildings
+  let building = 0
   let radius = 0, height = 0, mast
   const landing = sites.reduce((best, site, i) =>
     site[1] > sites[best][1] ? i : best, 0)
@@ -304,7 +319,11 @@ function waterfront(parent, count, level, seed, tint, plan) {
       }
     } else {
       const growth = i === 0 ? Math.ceil(level * .48) : Math.floor(level * (.32 + jitter(7) * .25))
-      const floors = storeys + growth
+      const floors = storeys + growth + completed + Number(building < next)
+      if (count === plan.sites.length && extensions < maxExtensions && building === next) {
+        scaffolding(plot, deck + floors * .88, tint)
+      }
+      building++
       const color = i === 0 ? tint : walls[(seed + i * 5) % walls.length]
       if (type === 'beacon') beacon(plot, deck, floors)
       else {
@@ -332,6 +351,8 @@ function waterfront(parent, count, level, seed, tint, plan) {
   return { radius, height, mast }
 }
 
+const maxExtensions = 65
+
 export function town(group, tint, seed, rnd, agents, index) {
   const plan = plans[index % plans.length]
   const land = new T.Group(), boat = new T.Group()
@@ -357,14 +378,16 @@ export function town(group, tint, seed, rnd, agents, index) {
   }
   paint(tint)
   function grow(modules) {
-    const count = Math.min(12, 2 + Math.floor(Math.sqrt(modules / 2)))
+    const count = Math.min(plan.sites.length, 8 + Math.floor(Math.sqrt(modules / 2)))
     const level = Math.min(6, Math.floor(Math.log2(1 + modules / 10)))
-    const key = count + ':' + level
+    // All fourteen plots are present at 72 modules. Add six floors per doubling.
+    const extensions = modules < 72 ? 0 : Math.min(maxExtensions, Math.floor(6 * Math.log2(modules / 72)))
+    const key = [count, level, extensions].join(':')
     if (stage === key) return
     stage = key
     for (const mesh of land.children) mesh.dispose()
     land.clear()
-    const layout = waterfront(land, count, level, seed, tint, plan)
+    const layout = waterfront(land, count, level, extensions, seed, tint, plan)
     // A compressed mirror below the translucent sea shares the instance buffers.
     for (const mesh of reflection.children) mesh.dispose()
     reflection.clear()

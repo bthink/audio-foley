@@ -33,7 +33,7 @@ Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności 
 
 Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
 
-W Miasteczkach każdy projekt ma własne nabrzeże. Wraz z liczbą modułów przybywa kamienic i rośnie wieża. Flaga w kolorze projektu na chwilę przyjmuje kolor aktywnego agenta, a przy prośbie o zgodę zmienia się na czerwoną. Kliknięcie nazwy przybliża miejscowość.
+W Miasteczkach każdy projekt ma własne nabrzeże. Wraz z liczbą modułów przybywa kamienic i rośnie wieża. Od 72 modułów każde podwojenie licznika daje sześć dodatkowych pięter. Rusztowanie wskazuje, który budynek urośnie jako następny. Po pięciu pełnych rundach każdy z 13 budynków ma pięć dodatkowych pięter, a rusztowanie znika. Flaga w kolorze projektu na chwilę przyjmuje kolor aktywnego agenta, a przy prośbie o zgodę zmienia się na czerwoną. Kliknięcie nazwy przybliża miejscowość.
 
 W Archipelago domki, wiatrak i zamek powstają na głównej wyspie do 220 modułów. Budynki zachowują swój rozmiar. Przy 25, 75, 150, 240, 286 i 340 modułach do wyspy dołączają kolejne połacie lądu. Od 404 modułów powstają wysepki połączone mostami. Wśród osad są sady, stawy, pola, lasy i latarnie.
 
