@@ -278,6 +278,23 @@ export function island(group, tint, seed, rnd, agents) {
   banner.add('box', tint, .42, .8, 0, .82, .42, .06)
   banner.mount()
 
+  const delivery = new T.Group()
+  land.add(delivery)
+  const parcel = model(delivery)
+  parcel.add('box', wood, 0, 0, 0, .56, .5, .56)
+  parcel.add('box', cream, 0, 0, 0, .09, .52, .58)
+  parcel.add('box', cream, 0, 0, 0, .58, .52, .09)
+  parcel.mount()
+  const chute = new T.Group()
+  delivery.add(chute)
+  const canopy = model(chute)
+  for (const side of [-1, 1]) {
+    canopy.add('box', wood, side * .25, .65, 0, .03, .86, .03)
+    canopy.add('puff', tint, side * .29, 1.12, 0, .39, .28, .58)
+  }
+  canopy.add('puff', cream, 0, 1.16, 0, .29, .3, .61)
+  canopy.mount()
+  let released = -Infinity
   const smoke = new T.InstancedMesh(shapes.puff, paint, 7)
   const drops = new T.InstancedMesh(shapes.rock, paint, 20)
   smoke.frustumCulled = drops.frustumCulled = false
@@ -300,6 +317,8 @@ export function island(group, tint, seed, rnd, agents) {
     if (attention && now - start < 2000 && event.kind !== 'attention') return
     start = now
     attention = event.kind === 'attention'
+    if (attention) released = -Infinity
+    else if (event.kind !== 'tool-pre' && now - released >= 2400) released = now
     const color = new T.Color(attention ? 0xff3322 : agents[event.source])
     for (let i = 0; i < smoke.count; i++) smoke.setColorAt(i, color)
     smoke.instanceColor.needsUpdate = true
@@ -319,6 +338,16 @@ export function island(group, tint, seed, rnd, agents) {
         .48 * Math.cos(i * 5), 1 - k * k * 6, 4.05 + k * .36))
     }
     drops.instanceMatrix.needsUpdate = true
+    const flight = (now - released) / 1000
+    delivery.visible = !reduced && flight < 2.4
+    if (delivery.visible) {
+      const remaining = Math.max(0, 1 - flight / 1.8)
+      const sway = Math.sin(flight * 5) * remaining
+      delivery.position.set(-1.16 + sway * .62, 1.31 + remaining * 7, 2.08 + remaining)
+      delivery.rotation.z = sway * .32
+      delivery.scale.setScalar(Math.min(1, flight * 6, (2.4 - flight) * 4))
+      chute.scale.setScalar(Math.min(1, remaining * 8))
+    }
     smoke.visible = !reduced && age < (attention ? 4 : 2)
     if (!smoke.visible) return
     for (let i = 0; i < smoke.count; i++) {

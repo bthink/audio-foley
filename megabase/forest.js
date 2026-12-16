@@ -232,6 +232,7 @@ export function tree(parent, tint, seed, agents, random, glow, clear) {
   const lights = Array.from({ length: 8 }, () => glow(parent, 0, 0, 0, 0xe7ff72, 1.7, .92))
   const wave = Array.from({ length: 4 }, () => glow(parent, 0, 0, 0, tint, 4, 1))
   const matrix = new T.Matrix4(), pos = new T.Vector3()
+  let swirl = -Infinity
   let stage, form, paths, warning, start = -Infinity, pending
 
   function grow(modules) {
@@ -258,13 +259,14 @@ export function tree(parent, tint, seed, agents, random, glow, clear) {
     flies.instanceColor.needsUpdate = true
     for (const sprite of lights) sprite.material.color.copy(color)
     if (value) {
-      start = -Infinity
+      swirl = start = -Infinity
       pending = null
     }
   }
   setWarning(false)
   function trigger(event, now) {
     if (warning || event.kind === 'attention') return
+    if (event.kind !== 'tool-pre' && now - swirl >= 2200) swirl = now
     if (now - start < 1250) {
       pending = event
       return
@@ -278,17 +280,20 @@ export function tree(parent, tint, seed, agents, random, glow, clear) {
   }
   function animate(now, reduced) {
     const t = reduced ? 0 : now * .001
+    const phase = reduced ? 0 : T.MathUtils.clamp((now - swirl) / 2200, 0, 1)
+    const lift = Math.sin(Math.PI * phase)
+    const turn = tau * phase * phase * (3 - 2 * phase)
     for (let i = 0; i < flies.count; i++) {
-      const a = i * 2.4 + seed + t * (i % 2 ? .24 : -.18)
+      const a = i * 2.4 + seed + turn + t * (i % 2 ? .24 : -.18)
       const r = form.reach + .49 + .54 * Math.sin(i + t)
       const y = .59 + (i % 8) * form.height * .11 + .32 * Math.sin(i * 5 + t * 1.51)
-      pos.set(r * Math.cos(a), y, r * Math.sin(a))
+      pos.set(r * Math.cos(a), y + lift * (form.height - y) * .68, r * Math.sin(a))
       const pulse = .68 + .32 * Math.cos(t * 3 + i)
-      const s = (warning ? .123 : .061) * pulse
+      const s = (warning ? .123 : .061 + .071 * lift) * pulse
       flies.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(pos))
       if (i < lights.length) {
         lights[i].position.copy(pos)
-        lights[i].scale.setScalar(warning ? 3.8 : 1.76)
+        lights[i].scale.setScalar(warning ? 3.8 : 1.76 + lift * 1.9)
         lights[i].material.opacity = pulse * (warning ? 2 : 1)
       }
     }
