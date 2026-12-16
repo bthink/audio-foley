@@ -11,7 +11,7 @@ use JSON::PP qw(decode_json encode_json);
 use Time::HiRes qw(time);
 
 sub record {
-    my ($dir, $kind) = @_;
+    my ($dir, $kind, $roots) = @_;
     my ($source, $cwd) = ('codex', $ENV{FOLEY_CODEX_CWD});
 
     # Claude calls play.sh directly. Manual sample playback is not work.
@@ -26,7 +26,7 @@ sub record {
     }
     return unless defined $cwd && !ref($cwd) && $cwd =~ m{^/};
     $cwd =~ s{/+$}{};
-    $cwd = project_root($cwd);
+    $cwd = configured_root($cwd, $roots) // project_root($cwd);
     my ($name) = $cwd =~ m{([^/]+)$};
     return unless defined $name;
     my $id = substr(sha256_hex(encode_utf8($cwd)), 0, 16);
@@ -46,6 +46,40 @@ sub record {
         push @{$state->{recent}}, $event;
         shift @{$state->{recent}} while @{$state->{recent}} > 64;
     });
+}
+
+# Match lexically so even missing or inaccessible subdirectories work.
+# Keep the original cwd for Git and hashing when no rule applies.
+sub normalized_path {
+    my ($path) = @_;
+    my @parts;
+    for my $part (split m{/}, $path) {
+        next if $part eq '' || $part eq '.';
+        if ($part eq '..') {
+            pop @parts;
+        } else {
+            push @parts, $part;
+        }
+    }
+    return '/' . join('/', @parts);
+}
+
+sub configured_root {
+    my ($cwd, $roots) = @_;
+    return unless ref($roots) eq 'ARRAY';
+    my $path = normalized_path($cwd);
+    my $home = Encode::decode_utf8($ENV{HOME} // '');
+    my $best;
+    for my $entry (@$roots) {
+        next if !defined($entry) || ref($entry) || $entry =~ /\0/;
+        my $root = $entry;
+        $root =~ s{\A~/}{$home/} if $home =~ m{\A/};
+        next unless $root =~ m{\A/};
+        $root = normalized_path($root);
+        next if $root eq '/' || index("$path/", "$root/") != 0;
+        $best = $root if !defined($best) || length($root) > length($best);
+    }
+    return $best;
 }
 
 # Git lists the main checkout first, including when invoked from a linked

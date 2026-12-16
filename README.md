@@ -23,7 +23,11 @@ Układ jest ustalany przy otwarciu widoku i zmianie ustawień. Nowe projekty doc
 
 ### Jak rosną projekty
 
-W repozytorium Git wszystkie worktree i podkatalogi kierują nowe zdarzenia do głównego katalogu repozytorium. GitHub i sieć nie są potrzebne. Poza repozytorium lub gdy Git nie rozpozna katalogu, identyfikatorem pozostaje skrót ścieżki `cwd`. Niezależne katalogi o tej samej nazwie pozostają osobne. Dawne wpisy po usuniętych worktree wymagają potwierdzenia ich tożsamości przed scaleniem.
+Lista `megabaseRoots` w [config.json](config.json) łączy pracę w wybranym katalogu i wszystkich jego podkatalogach w jeden projekt. Codex i Claude Code przypisują zdarzenia z `Bf-vault/96_ClaudeMemory` oraz z każdego nowego podkatalogu na dowolnej głębokości do `Bf-vault`. Reguła ma pierwszeństwo przed Git, także wewnątrz zagnieżdżonego repozytorium.
+
+Podaj pełne ścieżki lub użyj prefiksu `~/`. Dopasowanie obejmuje całe segmenty ścieżki, więc `Bf-vault-kopia` i katalog `Bf-vault` w innym miejscu pozostają osobne. Przy kilku pasujących wpisach wygrywa najgłębszy katalog. Pusta lista `[]` wyłącza grupowanie według listy. Zmiany dotyczą kolejnych zdarzeń. Dawne liczniki wymagają osobnego scalenia po sprawdzeniu skrótów obu ścieżek, ponieważ same nazwy mogą się powtarzać.
+
+Poza wskazanymi katalogami wszystkie worktree i podkatalogi repozytorium Git kierują nowe zdarzenia do głównego katalogu repozytorium. GitHub i sieć nie są potrzebne. Poza repozytorium lub gdy Git nie rozpozna katalogu, identyfikatorem pozostaje skrót ścieżki `cwd`.
 
 Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
 
@@ -93,6 +97,7 @@ Skrypt korzysta z systemowych `afplay` i Perla dostępnych na macOS.
   "soundOverride": "start.wav",
   "enabledEvents": ["start", "build", "tool-pre", "tool-post", "complete"],
   "megabase": true,
+  "megabaseRoots": ["~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Bf-vault"],
   "muted": false
 }
 ```

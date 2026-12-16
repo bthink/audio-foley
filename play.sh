@@ -30,7 +30,7 @@ my $city = "$ENV{HOME}/.audio-foley/megabase";
 if ($config->{megabase} && -d $city && -o $city && !-l $city) {
     eval {
         require "$RealBin/megabase/Recorder.pm";
-        Recorder::record($city, $event);
+        Recorder::record($city, $event, $config->{megabaseRoots});
     };
 }
 exit 0 if $config->{muted};

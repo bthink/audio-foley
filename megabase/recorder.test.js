@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,7 +15,8 @@ function fixture(t) {
   }
   const dir = join(home, '.audio-foley/megabase')
   const path = join(dir, 'city.json')
-  const configure = enabled => writeFileSync(join(home, 'config.json'), JSON.stringify({ megabase: enabled, muted: true }))
+  const configure = (enabled, megabaseRoots) => writeFileSync(join(home, 'config.json'),
+    JSON.stringify({ megabase: enabled, megabaseRoots, muted: true }))
   configure(true)
   function fire(kind, data = {}, ...args) {
     return new Promise((resolve, reject) => {
@@ -24,8 +26,10 @@ function fixture(t) {
       child.stdin.end(JSON.stringify({ cwd: '/private/Łódź', hook_event_name: kind, ...data }))
     })
   }
-  return { fire, dir, path, configure, read: () => JSON.parse(readFileSync(path)) }
+  return { home, fire, dir, path, configure, read: () => JSON.parse(readFileSync(path)) }
 }
+
+const projectId = path => createHash('sha256').update(path).digest('hex').slice(0, 16)
 
 test('recording is opt-in, independent from mute, and fails open', async t => {
   const { dir, path, configure, fire } = fixture(t)
@@ -60,6 +64,44 @@ test('interleaved agents share a district, omit content, and distinguish equal f
   assert.doesNotMatch(readFileSync(path, 'utf8'), /SECRET|private|other/)
 })
 
+test('both agents share the original vault ID at any depth, including nested Git repos', async t => {
+  const { home, dir, path, configure, read, fire } = fixture(t)
+  mkdirSync(dir, { recursive: true })
+  const vault = join(home, 'Library/Mobile Documents/iCloud~md~obsidian/Documents/Bf-vault')
+  const repo = join(vault, '96_ClaudeMemory')
+  execFileSync('git', ['init', '-q', repo])
+  await fire('Stop', { cwd: vault })
+  const { megabaseRoots } = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)))
+  configure(true, megabaseRoots)
+  await fire('Stop', { cwd: vault + '/' })
+  await fire('Stop', { cwd: repo }, 'complete')
+  await fire('Stop', { cwd: join(repo, 'a/b/c/nowe') })
+  await fire('Stop', { cwd: join(vault, 'inne/Łódź/nowe') }, 'complete')
+  const id = projectId(vault)
+  assert.deepEqual(read().projects, { [id]: { name: 'Bf-vault', first: 1, modules: 5, source: 'claude' } })
+  assert.deepEqual(read().recent.map(event => event.project), Array(5).fill(id))
+  assert.doesNotMatch(readFileSync(path, 'utf8'), /Library|ClaudeMemory|iCloud/)
+})
+
+test('roots match complete path components, with the most specific match first', async t => {
+  const { home, dir, configure, read, fire } = fixture(t)
+  mkdirSync(dir, { recursive: true })
+  const root = join(home, 'Zażółć [1]')
+  const nested = join(root, 'nested')
+  configure(true, [null, {}, '/', 'relative', root + '/', nested, '~/other'])
+  await fire('Stop', { cwd: root + '//./a/b' })
+  await fire('Stop', { cwd: nested + '/child' })
+  await fire('Stop', { cwd: home + '/other/child' })
+  const sibling = root + '-copy/child'
+  const elsewhere = join(home, 'elsewhere/Zażółć [1]/child')
+  const escaped = root + '/../outside/child'
+  for (const cwd of [sibling, elsewhere, escaped]) await fire('Stop', { cwd })
+  configure(true, 'invalid')
+  await fire('Stop', { cwd: root + '/child' })
+  assert.deepEqual(read().recent.map(event => event.project),
+    [root, nested, join(home, 'other'), sibling, elsewhere, escaped, root + '/child'].map(projectId))
+})
+
 test('concurrent writers preserve totals and bound history', async t => {
   const { dir, read, fire } = fixture(t)
   mkdirSync(dir, { recursive: true })
@@ -74,8 +116,9 @@ test('concurrent writers preserve totals and bound history', async t => {
 })
 
 test('Git roots, subdirectories and linked checkout metadata resolve to the same project', async t => {
-  const { dir, read, fire } = fixture(t)
+  const { dir, configure, read, fire } = fixture(t)
   mkdirSync(dir, { recursive: true })
+  configure(true, ['~/unrelated'])
   const repo = join(dir, 'project')
   const linked = join(dir, 'other name')
   execFileSync('git', ['init', '-q', repo])
