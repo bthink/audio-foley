@@ -1,6 +1,38 @@
-# Agent Foley
+# AudioFoley
 
-Tygodniowy eksperyment z krótkimi dźwiękami podczas lokalnej pracy z Codexem na macOS. Sprawdzamy, czy łatwiej śledzić agenta bez patrzenia na ekran, czy praca daje więcej satysfakcji i czy dźwięki są wciąż przyjemne po kilku godzinach.
+Lokalne dźwięki i opcjonalne miasto 3D reagujące na pracę Codexa oraz Claude Code na macOS.
+
+## AI Megabase
+
+1. W Finderze kliknij dwukrotnie [AI Megabase.command](AI%20Megabase.command). Potrzebujesz Node.js 20+ i przeglądarki z WebGL 2. Przy pierwszym uruchomieniu skrypt pobierze brakujące zależności przez npm. Potem ekran działa bez internetu.
+2. Przeciągnij okno na wybrany monitor. Wciśnij **F**, żeby włączyć pełny ekran, **R** dla powolnego obrotu i **H**, żeby ukryć przyciski i napisy. Kliknięcie sceny przywraca interfejs.
+3. **Demo** pokazuje przykładowe miasto w pamięci przeglądarki. **Na żywo** przywraca Twoje projekty wraz z postępem z czasu demonstracji. Pierwszą dzielnicę tworzy pierwsze zdarzenie po uruchomieniu. Wcześniejsze rozmowy nie są importowane.
+4. Kliknij nazwę projektu, aby przybliżyć wieżę. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
+5. Zamknij kartę, by zakończyć renderowanie. Serwer uruchomiony dwuklikiem kończy pracę po 30 sekundach bez otwartych podglądów. Do tego czasu zostaw otwarte okno Terminala. Możesz też zakończyć proces klawiszami **Ctrl+C**.
+
+### Jak rośnie miasto
+
+Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę. Codex świeci na turkusowo, Claude Code na bursztynowo. Kolor pokazuje ostatniego agenta w projekcie. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
+
+Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
+
+### Dane i tryby pracy
+
+Pierwsze uruchomienie tworzy prywatny katalog `~/.audio-foley/megabase`. Od tej chwili hooki aktualizują `city.json`, nawet kiedy podgląd jest zamknięty. Zapis zawiera nazwę katalogu, skrót ścieżki, kolejność i liczniki projektów, ostatniego agenta oraz maksymalnie 64 ostatnie zdarzenia z czasem i typem. Treść promptów, polecenia, wyniki narzędzi, kod i pełne ścieżki pozostają poza zapisem. Serwer nasłuchuje na `127.0.0.1` i udostępnia podgląd lokalnym procesom.
+
+| Tryb | `megabase` | `muted` |
+| --- | --- | --- |
+| Dźwięk i obraz | `true` | `false` |
+| Tylko obraz | `true` | `true` |
+| Tylko dźwięk bez zapisu postępu | `false` | `false` |
+
+Opcje w [config.json](config.json) działają od następnego zdarzenia. Wyłączenie zapisu zachowuje dotychczasowe miasto. Jeżeli plik jest uszkodzony, wyłącz zapis, przenieś `city.json` w bezpieczne miejsce i ponownie włącz zapis. Kolejne zdarzenie rozpocznie nowe miasto.
+
+### Integracje i rozwój
+
+Codex używa opisanego niżej `codex-hook.pl`. W Claude Code odpowiednie hooki wywołują bezpośrednio `/pełna/ścieżka/play.sh` z argumentem z tabeli dźwięków. Przekazują JSON przez standardowe wejście. Dla `PostToolUse` kieruj `Edit` i `Write` do `build`, a pozostałe wywołania do `tool-post`. Zwykła rozmowa na stronie ChatGPT nie wywołuje tych lokalnych hooków.
+
+Do pracy z kodem użyj `npm ci`, potem `npm start` i otwórz [podgląd](http://127.0.0.1:47831/) lub [demo](http://127.0.0.1:47831/#demo). W tym trybie serwer działa do **Ctrl+C**. `npm test` sprawdza hooki i lokalny strumień zdarzeń w katalogach tymczasowych bez odtwarzania dźwięku.
 
 ## Odsłuch
 
@@ -35,6 +67,7 @@ Skrypt korzysta z systemowych `afplay` i Perla dostępnych na macOS.
   "buildVariants": ["build-01.wav", "build-02.wav", "build-03.wav"],
   "soundOverride": "start.wav",
   "enabledEvents": ["start", "build", "tool-pre", "tool-post", "complete"],
+  "megabase": true,
   "muted": false
 }
 ```
@@ -60,7 +93,7 @@ Skrypt korzysta z systemowych `afplay` i Perla dostępnych na macOS.
 
 W mieszanym patchu pierwszeństwo ma dodanie, potem usunięcie, a następnie modyfikacja.
 
-Polecenia powłoki odtwarzają sygnały narzędzi. Rozróżnienie operacji na plikach dotyczy zmian przez `apply_patch`. Zdarzenie `Stop` sygnalizuje koniec tury, także w zadaniach rozłożonych na kilka tur. Hooki działają w tle, a dane wejściowe przetwarzają w pamięci. Skrypt zapisuje w katalogu tymczasowym jedynie znacznik czasu ostatniego dźwięku budowania. [Dokumentacja hooków Codexa](https://learn.chatgpt.com/docs/hooks)
+Polecenia powłoki odtwarzają sygnały narzędzi. Rozróżnienie operacji na plikach dotyczy zmian przez `apply_patch`. Zdarzenie `Stop` sygnalizuje koniec tury, także w zadaniach rozłożonych na kilka tur. Hooki działają w tle, a dane wejściowe przetwarzają w pamięci. Mechanizm ograniczający częstotliwość dźwięków zapisuje znacznik czasu w katalogu tymczasowym. Opcjonalny zapis miasta działa niezależnie od limitu. [Dokumentacja hooków Codexa](https://learn.chatgpt.com/docs/hooks)
 
 ## Przebieg eksperymentu
 
