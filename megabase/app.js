@@ -1,6 +1,7 @@
 import { createWorld } from './city.js'
 
 const el = id => document.getElementById(id)
+const worlds = ['city', 'islands', 'towns']
 const descriptions = {
   start: 'Nowy prompt', 'tool-pre': 'Uruchomienie narzędzia', 'tool-post': 'Użycie narzędzia',
   build: 'Zmiana pliku', attention: 'Czeka na zgodę', complete: 'Koniec tury',
@@ -23,13 +24,13 @@ function rememberWorld(id) {
 
 function savedWorld() {
   try {
-    const saved = document.cookie.match(/(?:^|;\s*)audioFoleyWorld=(city|islands)(?:;|$)/)
-    if (saved) return saved[1]
+    const saved = document.cookie.match(/(?:^|;\s*)audioFoleyWorld=([^;]+)(?:;|$)/)
+    if (saved && worlds.includes(saved[1])) return saved[1]
   } catch {}
   // Migrate the previous port-specific setting when available.
   try {
     const previous = localStorage.getItem('megabase.world')
-    if (previous === 'city' || previous === 'islands') {
+    if (worlds.includes(previous)) {
       rememberWorld(previous)
       return previous
     }
@@ -58,19 +59,26 @@ function start() {
     el('activity').replaceChildren(source, ' · ' + descriptions[event.kind] + ' · ' +
       clock.format(event.at) + ' · Moduły: ' + number.format(project.modules))
   }
-  function selectWorld(islands) {
-    document.body.classList.toggle('islands', islands)
-    el('city').setAttribute('aria-pressed', !islands)
-    el('islands').setAttribute('aria-pressed', islands)
-    if (world.setIslands(islands)) show(demo || live, [], true)
+  function selectWorld(id) {
+    for (const name of worlds) {
+      document.body.classList.toggle(name, name === id)
+      el(name).setAttribute('aria-pressed', name === id)
+    }
+    if (world.setWorld(id)) show(demo || live, [], true)
   }
-  for (const id of ['city', 'islands']) {
+  for (const id of worlds) {
     el(id).onclick = () => {
-      selectWorld(id === 'islands')
+      selectWorld(id)
       rememberWorld(id)
+      if (location.search) {
+        const url = new URL(location.href)
+        url.searchParams.delete('world')
+        history.replaceState(null, '', url)
+      }
     }
   }
-  selectWorld(savedWorld() === 'islands')
+  const requested = new URLSearchParams(location.search).get('world')
+  selectWorld(worlds.includes(requested) ? requested : savedWorld())
   stream.onmessage = ({ data }) => {
     const next = JSON.parse(data)
     status = next.error || ''

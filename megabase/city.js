@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { town, sea } from './towns.js'
 import { clouds, island } from './archipelago.js'
 
 const agentColors = { codex: 0x51efff, claude: 0xff9751 }
@@ -318,7 +319,7 @@ function position(i) {
   return new T.Vector3(10 * ring * Math.cos(angle), 0, -10 * ring * Math.sin(angle))
 }
 
-function district(root, labels, pos, id, index, tint, islands) {
+function district(root, labels, pos, id, index, tint, mode) {
   const group = new T.Group()
   group.position.copy(pos)
   root.add(group)
@@ -333,8 +334,9 @@ function district(root, labels, pos, id, index, tint, islands) {
       project.name.length > 23 ? project.name.slice(0, 21) + '…' : project.name))
     label.title = project.name + ' · Moduły: ' + project.modules
   }
-  if (islands) {
-    const land = island(group, tint, seed, random(seed), agentColors)
+  if (mode !== 'city') {
+    const build = mode === 'towns' ? town : island
+    const land = build(group, tint, seed, random(seed), agentColors)
     return {
       pos, label, animate: land.animate, trigger: land.trigger, top: land.top,
       update(project) {
@@ -453,18 +455,26 @@ export function createWorld(canvas, labels) {
   scene.add(root)
   const environment = new T.Group()
   scene.add(environment)
-  let traffic, islands
-  function setIslands(value) {
-    if (islands === value) return false
-    islands = value
+  let traffic, mode, daylight
+  function setWorld(value) {
+    if (mode === value) return false
+    mode = value
+    daylight = mode !== 'city'
+    const towns = mode === 'towns'
+    renderer.shadowMap.enabled = sun.castShadow = towns
+    sun.shadow.mapSize.set(2048, 2048)
+    Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 95 })
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.shadow.normalBias = .025
+    sun.position.set(-4, 7, 3).multiplyScalar(5)
     clear(environment)
-    scene.background = islands ? null : night
-    scene.fog.color.setHex(islands ? 0xfff0df : 0x0c2036)
-    sky.color.setHex(islands ? 0xfffaff : 0xcfe8ff)
-    sky.groundColor.setHex(islands ? 0xc8a4c7 : 0x5281ae)
-    sky.intensity = islands ? 1.95 : 1.6
-    rim.intensity = islands ? .72 : 2.7
-    traffic = islands ? clouds(environment, random(732)) : foundation(environment)
+    scene.background = towns ? new T.Color(0x53c6ce) : daylight ? null : night
+    scene.fog.color.setHex(towns ? 0xb5e7ee : daylight ? 0xfff0df : 0x0c2036)
+    sky.color.setHex(daylight ? 0xfffaff : 0xcfe8ff)
+    sky.groundColor.setHex(daylight ? 0xc8a4c7 : 0x5281ae)
+    sky.intensity = daylight ? 1.95 : 1.6
+    rim.intensity = daylight ? .72 : 2.7
+    traffic = towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
     reset()
     return true
   }
@@ -480,7 +490,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = azimuth
-    elevation = islands ? .56 : .49
+    elevation = mode === 'towns' ? .66 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -537,16 +547,17 @@ export function createWorld(canvas, labels) {
       if (!districts.has(id)) {
         const index = districts.size
         const pos = position(index)
+        if (mode === 'towns') pos.multiplyScalar(1.12)
         const tint = id === 'empty' ? silver : projectColors[index % projectColors.length]
         let nearest
         for (const { pos: other } of districts.values()) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
         }
-        if (nearest && !islands) {
+        if (nearest && !daylight) {
           const packet = bridge(root, nearest, pos, tint)
           routes.push({ packet, a: nearest, b: pos })
         }
-        const part = district(root, labels, pos, id, index, tint, islands)
+        const part = district(root, labels, pos, id, index, tint, mode)
         part.label.onclick = () => {
           focus = focus === part ? null : part
           fixedDistance = undefined
@@ -585,10 +596,10 @@ export function createWorld(canvas, labels) {
       }
       const radius = extent + 4.7
       const depth = extent * (1.05 + Math.sin(elevation) * .45)
-      const view = Math.max(height + (islands ? 10 : 6) + depth, (radius * 2.23) / camera.aspect)
+      const view = Math.max(height + (mode === 'islands' || (mode === 'towns' && focus) ? 10 : 6) + depth, (radius * 2.23) / camera.aspect)
       const desired = view * zoom / (2 * Math.tan(camera.fov * Math.PI / 360))
       distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-      destination.set(focus?.pos.x ?? 0, islands ? height * .18 : height * .36, focus?.pos.z ?? 0)
+      destination.set(focus?.pos.x ?? 0, mode === 'islands' ? height * .18 : height * .36, focus?.pos.z ?? 0)
       target.lerp(destination, blend)
       if (lockNextFrame) {
         fixedDistance = distance / zoom
@@ -600,7 +611,7 @@ export function createWorld(canvas, labels) {
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    scene.fog.density = (islands ? .39 : .75) / (distance + 12)
+    scene.fog.density = (mode === 'towns' ? .25 : daylight ? .39 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
       d.animate(time, reduced.matches)
@@ -614,7 +625,7 @@ export function createWorld(canvas, labels) {
       const x = T.MathUtils.clamp(projectedX, w / 2 + 5, innerWidth - w / 2 - 5)
       const hidden = id === 'empty' || (focus && focus !== d) || point.z > 1 || y < 74 || y > innerHeight - 106 ||
         projectedX < 0 || projectedX > innerWidth ||
-        bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (islands ? 30 : 39))
+        bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (daylight ? 30 : 39))
       if (d.label.hidden !== Boolean(hidden)) d.label.hidden = Boolean(hidden)
       if (!hidden) {
         d.label.style.transform = 'translate(' + x + 'px,' + y + 'px) translateX(-50%)'
@@ -625,9 +636,9 @@ export function createWorld(canvas, labels) {
       packet.position.lerpVectors(a, b, (time / 3000 + i * .24) % 1)
       packet.position.y = 1.4
     })
-    traffic(islands && reduced.matches ? 0 : time)
+    traffic(daylight && reduced.matches ? 0 : time)
     renderer.render(scene, camera)
   }
   renderer.setAnimationLoop(draw)
-  return { update, reset, setIslands, rotate(value) { auto = value } }
+  return { update, reset, setWorld, rotate(value) { auto = value } }
 }

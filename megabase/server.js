@@ -9,6 +9,7 @@ const host = '127.0.0.1'
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
+  ['/towns.js', 'towns.js'],
   ['/archipelago.js', 'archipelago.js'],
   ...['three.module.min.js', 'three.core.min.js'].map(name => ['/' + name, '../node_modules/three/build/' + name]),
   ...['latin', 'latin-ext'].map(lang => ['/' + lang + '.woff2',

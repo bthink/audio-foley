@@ -6,7 +6,7 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 
 1. W Finderze kliknij dwukrotnie [AI Megabase.command](AI%20Megabase.command). Potrzebujesz Node.js 20+ i przeglądarki z WebGL 2. Przy pierwszym uruchomieniu skrypt pobierze brakujące zależności przez npm. Potem ekran działa bez internetu.
 2. Przeciągnij okno na wybrany monitor. Wciśnij **F**, żeby włączyć pełny ekran, **R** dla powolnego obrotu i **H**, żeby ukryć przyciski i napisy. Kliknięcie sceny przywraca interfejs.
-3. **Miasto** i **Wyspy** pokazują te same dane. Przeglądarka zapamiętuje ostatni wybór w ciasteczku dla `127.0.0.1` na rok. W tym samym profilu wybór działa także po ponownym uruchomieniu z Findera na innym porcie. Przy zablokowanych ciasteczkach zapis działa tylko dla bieżącego portu.
+3. **Miasto**, **Wyspy** i **Miasteczka** pokazują te same dane. Przeglądarka zapamiętuje ostatni wybór w ciasteczku dla `127.0.0.1` na rok. W tym samym profilu wybór działa także po ponownym uruchomieniu z Findera na innym porcie. Przy zablokowanych ciasteczkach zapis działa tylko dla bieżącego portu.
 4. **Demo** pokazuje przykładowe projekty w pamięci przeglądarki. **Na żywo** przywraca Twoje projekty wraz z postępem z czasu demonstracji. Pierwszy projekt tworzy pierwsze zdarzenie po uruchomieniu. Wcześniejsze rozmowy nie są importowane.
 5. Kliknij nazwę projektu, aby przybliżyć wieżę lub wyspę. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
 6. Zamknij kartę, by zakończyć renderowanie. Serwer uruchomiony dwuklikiem kończy pracę po 30 sekundach bez otwartych podglądów. Do tego czasu zostaw otwarte okno Terminala. Możesz też zakończyć proces klawiszami **Ctrl+C**.
@@ -16,6 +16,8 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę lub wyspę. Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
 
 Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
+
+W Miasteczkach każdy projekt ma własne nabrzeże. Wraz z liczbą modułów przybywa kamienic i rośnie wieża. Flaga w kolorze projektu na chwilę przyjmuje kolor aktywnego agenta, a przy prośbie o zgodę zmienia się na czerwoną. Kliknięcie nazwy przybliża miejscowość.
 
 W Archipelago liczba modułów powiększa wyspę. Przybywają domki, wiatrak i wieże zamku. Flaga i sterowiec mają kolor projektu. Dym nad flagą sygnalizuje aktywność agenta, a czerwony dym oznacza prośbę o zgodę.
 
