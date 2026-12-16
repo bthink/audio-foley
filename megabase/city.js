@@ -1,3 +1,4 @@
+import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
 import { town, sea } from './towns.js'
 import { grove, tree } from './forest.js'
@@ -257,8 +258,36 @@ function tower(parts, x, z, size, height, tint, seed, main) {
   light(x, top + mast, z, .092, .15, .092, main ? ice : 0xff6653)
 }
 
+// Four corner towers support each new ring of elevated walkways.
+function perimeter({ box, light }, modules, tint) {
+  const count = constructionCount(modules, 40)
+  const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]]
+  for (let i = 0; i < count; i++) {
+    const tier = Math.floor(i / 8)
+    const base = 2.57 + tier * 1.38
+    const side = i % 4
+    const [sx, sz] = corners[side]
+    const x = sx * 2.59, z = sz * 2.59
+    if (i % 8 < 4) {
+      box(x, base + .69, z, .74, 1.38, .74, steel)
+      for (const y of [.29, .67, 1.05]) {
+        box(x, base + y, z, .78, .23, .78, ink)
+        light(x, base + y, z, .8, .075, .8, tier % 2 ? ice : tint)
+      }
+      box(x, base + 1.32, z, .88, .12, .88, silver)
+    } else {
+      const px = side % 2 ? x : 0, pz = side % 2 ? 0 : z
+      const angle = side % 2 * Math.PI / 2
+      box(px, base + 1.13, pz, 4.46, .21, .46, dark, angle)
+      light(px, base + 1.19, pz, 4.46, .055, .49, tint, angle)
+      box(px, base + 1.27, pz, 4.46, .08, .42, silver, angle)
+    }
+  }
+}
+
 function skyline(group, tint, modules, seed) {
   const body = parts()
+  perimeter(body, modules, tint)
   const height = 3.35 + Math.log2(1 + modules / 4) * .81
   tower(body, 0, 0, 2.44, height, tint, seed, true)
   const rnd = random(seed)

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import { settlementCount, territory } from './territory.js'
+import { settlementStages, territory } from './territory.js'
 
 const tau = Math.PI * 2
 const stone = 0x72627a, cream = 0xffe6b5, wood = 0x733e38, slate = 0x304366
@@ -86,7 +86,7 @@ function footbridge(add, a, b) {
   }
 }
 
-function settlement(add, { x, z }, kind, roof, tint, index) {
+function settlement(add, { x, z }, kind, roof, tint, index, upgrades) {
   const y = 1 - (index % 5) * .012
   add('cliff', stone, x, y - 1.37, z, 2.24, 2.4)
   add('drum', 0x598f44, x, y - .2, z, 2.3, .26)
@@ -109,6 +109,15 @@ function settlement(add, { x, z }, kind, roof, tint, index) {
     }
   }
   house(-.52, -.36, .56, kind === 3 ? 2.4 : 1.12, kind === 3 ? slate : roof)
+  if (upgrades >= 1) {
+    house(-.86, .94, .41, .96, roof)
+    add('box', slate, x - 1.08, y + 1.49, z + .94, .17, .71, .17)
+  }
+  if (upgrades >= 2) {
+    house(-.35, -1.58, .38, 2.12, slate)
+    add('drum', wood, x - .35, y + 2.95, z - 1.58, .026, .74)
+    add('box', tint, x - .12, y + 3.17, z - 1.58, .46, .26, .05)
+  }
   if (kind === 0) {
     // Orchard and pond.
     add('puff', water, x + .64, y, z + .59, .79, .08, .68)
@@ -142,7 +151,7 @@ function settlement(add, { x, z }, kind, roof, tint, index) {
     house(.15, .95, .38, .84, roof)
   }
   for (let i = 0; i < 4; i++) {
-    const a = 2.25 + i * .43
+    const a = 2.64 + i * .39
     add('cone', i % 2 ? 0x287958 : 0x489c54, x + 1.66 * Math.cos(a),
       y + .55, z + 1.66 * Math.sin(a), .37, 1.27 + .13 * i)
   }
@@ -153,12 +162,14 @@ function expansion(land, seed, roof, tint) {
   land.add(outskirts)
   const newest = new T.Group()
   land.add(newest)
-  let count, start = -Infinity, radius = 4.3
+  let stages, start = -Infinity, radius = 4.3
   function grow(modules, now) {
-    const next = settlementCount(modules)
-    if (count === next) return radius
-    start = count !== undefined && next > count ? now : -Infinity
-    count = next
+    const next = settlementStages(modules)
+    if (stages === next) return radius
+    const count = Math.ceil(next / 3)
+    if (stages === undefined || next < stages) start = -Infinity
+    else if (count > Math.ceil(stages / 3)) start = now
+    stages = next
     for (const group of [outskirts, newest]) {
       for (const mesh of group.children) mesh.dispose()
       group.clear()
@@ -170,7 +181,7 @@ function expansion(land, seed, roof, tint) {
       if (plot.parent) footbridge(add, plot.parent, plot)
       const kind = (seed + i + Math.floor(i / 6)) % 6
       const color = [roof, roof, 0x347483, 0xcd533c, 0x318476][(seed + i * 3) % 5]
-      settlement(add, plot, kind, color, tint, i)
+      settlement(add, plot, kind, color, tint, i, Math.min(2, stages - 3 * i - 1))
       radius = Math.max(radius, Math.hypot(plot.x, plot.z) + 2.5)
     })
     older.mount()

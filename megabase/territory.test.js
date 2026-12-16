@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { settlementCount, territory } from './territory.js'
+import { constructionCount, settlementCount, settlementStages, territory } from './territory.js'
 
 test('settlements continue beyond the castle and add four sites per doubling', () => {
   assert.deepEqual([0, 24, 25, 75, 150, 220, 239, 240, 480, 960, 100000].map(settlementCount),
@@ -23,5 +23,20 @@ test('new land preserves earlier sites and every satellite connects to the inner
         assert.ok(Math.hypot(site.x - previous.x, site.z - previous.z) > 2 * 2.36)
       }
     })
+  }
+})
+
+test('city and forest add three structures per doubling up to their separate limits', () => {
+  for (const limit of [36, 40]) {
+    assert.deepEqual([0, 11, 12, 16, 20, 24, 48, 96, 1e6].map(n => constructionCount(n, limit)),
+      [0, 0, 1, 2, 3, 4, 7, 10, limit])
+  }
+})
+
+test('island workshops and watchtowers fill gaps without shifting land unlocks', () => {
+  assert.deepEqual([24, 25, 40, 55, 75, 95, 120, 150, 180, 210, 240, 255, 270, 286, 480].map(settlementStages),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 22])
+  for (let n = 240; n <= 100000; n++) {
+    assert.equal(settlementCount(n), 4 + Math.floor(4 * Math.log2(n / 240)))
   }
 })
