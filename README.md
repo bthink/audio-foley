@@ -17,7 +17,11 @@ Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę lub wysp
 
 Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
 
-W Archipelago liczba modułów powiększa wyspę. Przybywają domki, wiatrak i wieże zamku. Flaga i sterowiec mają kolor projektu. Dym nad flagą sygnalizuje aktywność agenta, a czerwony dym oznacza prośbę o zgodę.
+W Archipelago domki, wiatrak i zamek powstają na głównej wyspie do 220 modułów. Budynki zachowują swój rozmiar. Przy 25, 75, 150, 240, 286 i 340 modułach do wyspy dołączają kolejne połacie lądu. Od 404 modułów powstają wysepki połączone mostami. Wśród osad są sady, stawy, pola, lasy i latarnie.
+
+Od 240 modułów każde podwojenie licznika daje cztery nowe osady. Przy 1000 modułów jest ich 12, przy 10 000 jest ich 25, a przy 100 000 jest ich 38. Układ wynika z identyfikatora projektu i liczby modułów, więc istniejące projekty od razu pokazują cały osiągnięty etap.
+
+Flaga i sterowiec mają kolor projektu. Dym nad flagą sygnalizuje aktywność agenta, a czerwony dym oznacza prośbę o zgodę.
 
 ### Dane i tryby pracy
 
