@@ -1,5 +1,6 @@
 import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
+import { cavern, formation } from './cave.js'
 import { countryside, depot, junction } from './railway.js'
 import { town, sea } from './towns.js'
 import { space, station } from './orbit.js'
@@ -368,10 +369,11 @@ function district(root, labels, pos, id, index, tint, mode) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   let modules, top, pulse
-  if (mode === 'forest' || mode === 'orbit' || mode === 'railway') {
+  if (mode === 'forest' || mode === 'orbit' || mode === 'railway' || mode === 'cave') {
     const model = mode === 'orbit'
       ? station(group, tint, seed, agentColors, parts, glow, clear)
       : mode === 'railway' ? depot(group, tint, seed, agentColors, parts, glow, random)
+      : mode === 'cave' ? formation(group, tint, random(seed), agentColors, glow)
       : tree(group, tint, seed, agentColors, random, glow, clear)
     return {
       pos, label, animate: model.animate, trigger: model.trigger, top: model.top,
@@ -575,6 +577,7 @@ export function createWorld(canvas, labels) {
     sky.intensity = daylight ? 1.95 : woodland ? 1.45 : 1.6
     rim.intensity = daylight ? .72 : 2.7
     traffic = mode === 'orbit' ? space(environment, random(732), parts, glow)
+      : mode === 'cave' ? cavern(environment, random(732))
       : railway ? countryside(environment, random(732), parts)
       : woodland ? grove(environment, random(732), glow)
       : towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
@@ -593,7 +596,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = mode === 'forest' ? Math.PI / 4 : azimuth
-    elevation = mode === 'railway' ? .74 : mode === 'orbit' ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
+    elevation = mode === 'railway' ? .74 : ['orbit', 'cave'].includes(mode) ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -667,7 +670,7 @@ export function createWorld(canvas, labels) {
       zoom = 1
     }
     const latest = new Map()
-    if (mode === 'forest' || mode === 'orbit' || mode === 'railway') {
+    if (mode === 'forest' || mode === 'orbit' || mode === 'railway' || mode === 'cave') {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
@@ -749,7 +752,7 @@ export function createWorld(canvas, labels) {
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    scene.fog.density = mode === 'orbit' ? 0 : (mode === 'towns' ? .25 : daylight ? .39 : mode === 'forest' ? .36 : .75) / (distance + 12)
+    scene.fog.density = mode === 'orbit' ? 0 : (mode === 'towns' ? .25 : daylight ? .39 : ['forest', 'cave'].includes(mode) ? .36 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
       if (mode === 'towns') {

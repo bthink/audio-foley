@@ -101,11 +101,11 @@ header, footer, #labels { transition: opacity .25s }
 .islands h1 svg { color: #fff3cc }
 .islands #info { color: white; text-shadow: 0 1px 5px #061423 }
 .islands #info b { background: #102139dd; border-radius: 4px; padding: 1px 4px }
-@media (max-width: 1040px) {
+@media (max-width: 1160px) {
   nav { gap: 6px }
   .switch button { padding: 0 8px; font-size: 12px; height: 34px; gap: 4px }
 }
-@media (max-width: 860px) {
+@media (max-width: 940px) {
   h1 { display: none }
   nav { width: 100%; justify-content: center }
 }
@@ -116,9 +116,9 @@ header, footer, #labels { transition: opacity .25s }
 .towns::after { background: linear-gradient(#15546a66, transparent 20%, transparent 76%, #12374bbd) }
 .towns #info { color: white }
 .towns .label { border-radius: 14px; background: #193e50eb }
-@media (max-width: 590px) {
+@media (max-width: 690px) {
   nav { flex-wrap: wrap }
-  nav .switch:first-child { flex-basis: 100%; justify-content: center }
+  nav .switch:first-child { flex-wrap: wrap; flex-basis: 100%; justify-content: center }
   nav .switch:first-child button { flex: 1 }
 }
 
@@ -168,3 +168,7 @@ dialog p, .project-row small { font-size: 13px; color: #b7c9dc; line-height: 1.4
 #save-error { color: #ffaf9a }
 #demo-note { color: var(--amber) }
 dialog :disabled { opacity: .6; cursor: wait }
+
+.cave .switch, .cave .label, .cave .tools, .cave #full { background: #100e26ef; border-color: #51467d }
+.cave button[aria-pressed=true], .cave button:hover { background: #574195; color: white }
+.cave h1 svg { color: #c8a9ff }

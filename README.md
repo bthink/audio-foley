@@ -11,6 +11,12 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 5. Kliknij nazwę projektu, aby przybliżyć wieżę, wyspę, miasteczko, drzewo, stację orbitalną lub dworzec. Przeciągnij scenę, aby ją obrócić. Kółko myszy zmienia zbliżenie, a **0** przywraca panoramę.
 6. Zamknij kartę, by zakończyć renderowanie. Serwer uruchomiony dwuklikiem kończy pracę po 30 sekundach bez otwartych podglądów. Do tego czasu zostaw otwarte okno Terminala. Możesz też zakończyć proces klawiszami **Ctrl+C**.
 
+### Jaskinia (Crystal Cave)
+
+Każdy projekt ma własną formację kryształów. Wraz z liczbą modułów rosną kryształy i pojawiają się nowe odłamki. Błysk w kolorze agenta wędruje ku szczytowi. Gdy agent czeka na zgodę, cała formacja świeci na czerwono również przy ograniczonym ruchu.
+
+Po uruchomieniu przez `npm start` możesz otworzyć [demo jaskini](http://127.0.0.1:47831/?world=cave#demo).
+
 ### Kolej (Railway Empire)
 
 Każdy projekt dostaje dworzec z zegarem, flagę w kolorze projektu i parowóz z wagonem. Tory łączą nowy dworzec z najbliższą stacją. Pociągi kursują po lokalnych pętlach. Przy 15 modułach pojawia się wiata, przy 50 magazyn, przy 100 drugi tor ze składem towarowym, a przy 250 wieża ciśnień. W miarę postępów oba składy rosną do pięciu wagonów każdy.
