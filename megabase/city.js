@@ -334,10 +334,23 @@ function district(root, labels, pos, id, index, tint, mode) {
       project.name.length > 23 ? project.name.slice(0, 21) + '…' : project.name))
     label.title = project.name + ' · Moduły: ' + project.modules
   }
-  if (mode !== 'city') {
-    const land = mode === 'towns'
-      ? town(group, tint, seed, random(seed), agentColors, index)
-      : island(group, tint, seed, random(seed), agentColors)
+  let modules, top, pulse
+  if (mode === 'islands') {
+    const land = island(group, tint, seed, random(seed), agentColors)
+    return {
+      pos: group.position, label, animate: land.animate, trigger: land.trigger, top: land.top, radius: land.radius,
+      update(project, now) {
+        if (modules === project.modules) return false
+        modules = project.modules
+        describe(project)
+        const before = land.radius()
+        land.grow(modules, now)
+        return before !== land.radius()
+      },
+    }
+  }
+  if (mode === 'towns') {
+    const land = town(group, tint, seed, random(seed), agentColors, index)
     return {
       pos, label, group, animate: land.animate, trigger: land.trigger, top: land.top,
       update(project) {
@@ -346,7 +359,6 @@ function district(root, labels, pos, id, index, tint, mode) {
       },
     }
   }
-  let modules, top, pulse
   const moving = new T.Group()
   const block = parts()
   // The frame slides around the mast and remains as the uppermost band.
@@ -533,6 +545,25 @@ export function createWorld(canvas, labels) {
     else if (fixedDistance === undefined) fixedDistance = distance / zoom
   }
 
+  // Keep the original direction of each project. Move out along its ray
+  // only as far as needed to clear the footprints of earlier projects.
+  function arrangeIslands() {
+    const placed = []
+    for (const part of districts.values()) {
+      const direction = position(placed.length).normalize()
+      let distance = 0
+      for (const other of placed) {
+        const gap = part.radius() + other.radius() + 1.6
+        const along = direction.dot(other.pos)
+        const overlap = gap * gap - (other.pos.lengthSq() - along * along)
+        if (overlap > 0) distance = Math.max(distance, along + Math.sqrt(overlap))
+      }
+      part.pos.copy(direction).multiplyScalar(distance)
+      placed.push(part)
+    }
+    fixedDistance = undefined
+  }
+
   function update(projects, events, replace, active) {
     if (replace) {
       clear(root)
@@ -544,6 +575,7 @@ export function createWorld(canvas, labels) {
     const entries = Object.entries(projects).sort((a, b) => a[1].first - b[1].first)
     if (!entries.length) entries.push(['empty', { name: '', modules: 0 }])
     if (districts.has('empty') && entries[0][0] !== 'empty') return update(projects, events, true, active)
+    let resized = false
     for (const [id, project] of entries) {
       if (!districts.has(id)) {
         const index = districts.size
@@ -568,8 +600,9 @@ export function createWorld(canvas, labels) {
         }
         districts.set(id, part)
       }
-      districts.get(id).update(project)
+      if (districts.get(id).update(project, time)) resized = true
     }
+    if (mode === 'islands' && resized) arrangeIslands()
     // Give the latest activity first claim on label space in narrow views.
     labelOrder = [...districts].sort(([a], [b]) => Number(b === active) - Number(a === active))
     if (!reduced.matches) {
@@ -588,15 +621,15 @@ export function createWorld(canvas, labels) {
     if (auto && !drag) angle += Math.min(elapsed, 100) * .000045
     const blend = lockNextFrame || !distance || reduced.matches ? 1 : 1 - Math.exp(-elapsed / 230)
     if (fixedDistance === undefined) {
-      let extent = 0, height = 0
+      let extent = 0, height = 0, radius = 0
       for (const d of districts.values()) {
         if (!focus || focus === d) {
           extent = Math.max(extent, focus ? 0 : d.pos.length())
           height = Math.max(height, d.top())
+          radius = Math.max(radius, (focus ? 0 : d.pos.length()) + (mode === 'islands' ? d.radius() + .6 : 4.7))
         }
       }
-      const radius = extent + 4.7
-      const depth = extent * (1.05 + Math.sin(elevation) * .45)
+      const depth = (mode === 'islands' ? radius - 4.9 : extent) * (1.05 + Math.sin(elevation) * .45)
       const margin = mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
       const view = Math.max(height + margin + depth, (radius * 2.23) / camera.aspect)
       const desired = view * zoom / (2 * Math.tan(camera.fov * Math.PI / 360))

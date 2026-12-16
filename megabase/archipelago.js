@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { settlementCount, territory } from './territory.js'
 
 const tau = Math.PI * 2
 const stone = 0x72627a, cream = 0xffe6b5, wood = 0x733e38, slate = 0x304366
@@ -65,6 +66,122 @@ function airship(group, color) {
   add('box', wood, 0, -.55, 0, .56, .19, .27)
   add('box', color, -.77, .12, 0, .28, .38, .08)
   mount()
+}
+
+function footbridge(add, a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z
+  const length = Math.hypot(dx, dz)
+  const angle = Math.atan2(-dz, dx)
+  const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2
+  const span = length - 3.6
+  add('box', wood, x, .95, z, span, .14, .72, angle)
+  for (const side of [-1, 1]) {
+    const px = x + side * .32 * Math.sin(angle)
+    const pz = z + side * .32 * Math.cos(angle)
+    add('box', 0xbb784a, px, 1.24, pz, span, .065, .07, angle)
+    for (const end of [-1, 1]) {
+      const t = end * (span / 2 - .09) / length
+      add('box', wood, px + t * dx, 1.1, pz + t * dz, .1, .52, .1)
+    }
+  }
+}
+
+function settlement(add, { x, z }, kind, roof, tint, index) {
+  const y = 1 - (index % 5) * .012
+  add('cliff', stone, x, y - 1.37, z, 2.24, 2.4)
+  add('drum', 0x598f44, x, y - .2, z, 2.3, .26)
+  add('drum', [turf, 0xbeda67, 0x86c568][index % 3], x, y - .06, z, 2.36, .12)
+  for (let j = 0; j < 9; j++) {
+    const a = j * tau / 9
+    const h = .65 + .19 * ((j + index) % 5)
+    add('rock', j % 2 ? stone : 0x94798b, x + 1.76 * Math.cos(a), y - h - .18,
+      z + 1.76 * Math.sin(a), .62, h, .62, a)
+  }
+  function house(dx, dz, r, h, color) {
+    const px = x + dx, pz = z + dz
+    add('drum', 0x739c45, px + .08, y + .008, pz - .08, r * 1.27, .02)
+    add('drum', cream, px, y + h / 2, pz, r, h)
+    add('drum', wood, px, y + h, pz, r * 1.1, .1)
+    add('cone', color, px, y + h + r, pz, r * 1.35, r * 2.1)
+    add('box', wood, px, y + .27, pz + r, .23, .54, .06)
+    for (const side of [-1, 1]) {
+      add('box', slate, px + side * r, y + h - .31, pz, .06, .23, .16)
+    }
+  }
+  house(-.52, -.36, .56, kind === 3 ? 2.4 : 1.12, kind === 3 ? slate : roof)
+  if (kind === 0) {
+    // Orchard and pond.
+    add('puff', water, x + .64, y, z + .59, .79, .08, .68)
+    for (let i = 0; i < 3; i++) {
+      add('drum', wood, x + .52 + i * .38, y + .4, z - 1.15 + i * .41, .07, .8)
+      add('rock', i === 1 ? tint : 0xef8575, x + .52 + i * .38, y + .97, z - 1.15 + i * .41, .45, .54)
+    }
+  } else if (kind === 1) {
+    // Terraced fields and grain silo.
+    for (let i = 0; i < 5; i++) {
+      add('box', i % 2 ? 0xf0b346 : 0xffdc75, x + .44 + i * .26, y + .11, z + .33, .21, .22, 1.53)
+    }
+    house(.77, -1.02, .38, 1.47, 0xb44c38)
+  } else if (kind === 4) {
+    // Striped lighthouse with a lantern above the gallery.
+    for (let i = 0; i < 5; i++) {
+      add('drum', i % 2 ? 0xcd453b : cream, x + .86, y + .25 + i * .5, z, .47 - i * .025, .5)
+    }
+    add('drum', slate, x + .86, y + 2.5, z, .55, .13)
+    add('drum', 0xffdf77, x + .86, y + 2.84, z, .34, .58)
+    add('cone', slate, x + .86, y + 3.38, z, .52, .56)
+  } else if (kind === 5) {
+    for (let i = 0; i < 7; i++) {
+      const a = i * .44 - .98
+      const h = 1.4 + (i % 3) * .52
+      add('cone', i % 2 ? 0x206b59 : 0x418e4a, x + 1.4 * Math.cos(a), y + h / 2,
+        z + 1.4 * Math.sin(a), .5, h)
+    }
+  } else {
+    house(.87, -.22, .45, 1.25, kind === 3 ? roof : 0xcc5645)
+    house(.15, .95, .38, .84, roof)
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = 2.25 + i * .43
+    add('cone', i % 2 ? 0x287958 : 0x489c54, x + 1.66 * Math.cos(a),
+      y + .55, z + 1.66 * Math.sin(a), .37, 1.27 + .13 * i)
+  }
+}
+
+function expansion(land, seed, roof, tint) {
+  const outskirts = new T.Group()
+  land.add(outskirts)
+  const newest = new T.Group()
+  land.add(newest)
+  let count, start = -Infinity, radius = 4.3
+  function grow(modules, now) {
+    const next = settlementCount(modules)
+    if (count === next) return radius
+    start = count !== undefined && next > count ? now : -Infinity
+    count = next
+    for (const group of [outskirts, newest]) {
+      for (const mesh of group.children) mesh.dispose()
+      group.clear()
+    }
+    const older = model(outskirts), latest = model(newest)
+    radius = 4.3
+    territory(count, seed).forEach((plot, i) => {
+      const { add } = i === count - 1 ? latest : older
+      if (plot.parent) footbridge(add, plot.parent, plot)
+      const kind = (seed + i + Math.floor(i / 6)) % 6
+      const color = [roof, roof, 0x347483, 0xcd533c, 0x318476][(seed + i * 3) % 5]
+      settlement(add, plot, kind, color, tint, i)
+      radius = Math.max(radius, Math.hypot(plot.x, plot.z) + 2.5)
+    })
+    older.mount()
+    latest.mount()
+    return radius
+  }
+  function animate(now, reduced) {
+    const t = reduced ? 1 : Math.min(1, (now - start) / 1100)
+    newest.position.y = -4 * (1 - t) ** 3
+  }
+  return { grow, animate }
 }
 
 export function island(group, tint, seed, rnd, agents) {
@@ -167,19 +284,17 @@ export function island(group, tint, seed, rnd, agents) {
   smoke.visible = false
   land.add(smoke, drops)
   const matrix = new T.Matrix4()
-  let top, start = -Infinity, attention
-  function grow(modules) {
-    const growth = Math.log2(1 + modules / 5)
-    land.scale.setScalar(.68 + .46 * growth / (growth + 4))
+  const expand = expansion(land, seed, roof, tint)
+  let radius, top, start = -Infinity, attention
+  function grow(modules, now) {
+    radius = expand.grow(modules, now)
     windmill.visible = modules >= 10
     for (const { part, threshold } of levels) part.visible = modules >= threshold
-    const keep = levels.at(-1).part
-    keep.scale.y = 1 + Math.max(0, growth - 5.5) * .075
     flag.position.set(0, 4.3, -.43)
     if (modules >= 60) flag.position.set(-.75, 5.1, -.13)
     if (modules >= 100) flag.position.set(.78, 5.48, -.21)
-    if (keep.visible) flag.position.set(.13, 1.05 + 5.5 * keep.scale.y, -1.36)
-    top = (flag.position.y + 1.1) * land.scale.y
+    if (modules >= 220) flag.position.set(.13, 6.55, -1.36)
+    top = flag.position.y + 1.1
   }
   function trigger(event, now) {
     if (attention && now - start < 2000 && event.kind !== 'attention') return
@@ -191,11 +306,12 @@ export function island(group, tint, seed, rnd, agents) {
   }
   function animate(now, reduced) {
     const t = reduced ? 0 : now / 1000, age = (now - start) / 1000
+    expand.animate(now, reduced)
     land.position.y = .16 * Math.sin(t * .75 + seed)
     sails.rotation.z = seed - t * .61
     const a = t * .23 + seed
     ship.rotation.y = a
-    ship.position.set(4.32 * Math.sin(a), top * .69 + .3 * Math.sin(t), 4.32 * Math.cos(a))
+    ship.position.set(radius * Math.sin(a), Math.max(4.5, top * .69) + .3 * Math.sin(t), radius * Math.cos(a))
     for (let i = 0; i < drops.count; i++) {
       const k = (t + i * .37) % 1
       const s = .08 * (1 - k)
@@ -213,5 +329,5 @@ export function island(group, tint, seed, rnd, agents) {
     }
     smoke.instanceMatrix.needsUpdate = true
   }
-  return { grow, animate, trigger, top: () => top }
+  return { grow, animate, trigger, top: () => top, radius: () => radius }
 }
