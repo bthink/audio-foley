@@ -1,4 +1,4 @@
-import { createCity } from './city.js'
+import { createWorld } from './city.js'
 
 const el = id => document.getElementById(id)
 const descriptions = {
@@ -14,13 +14,13 @@ function showError(message) {
 }
 
 function start() {
-  const city = createCity(document.querySelector('canvas'), el('labels'))
+  const world = createWorld(document.querySelector('canvas'), el('labels'))
   let live = { seq: 0, recent: [], projects: {} }
   let demo, interval, status = 'Łączenie…'
   const stream = new EventSource('/events')
   function show(state, events = [], replace = false) {
     const event = state.recent.at(-1)
-    city.update(state.projects, events, replace, event?.project)
+    world.update(state.projects, events, replace, event?.project)
     if ((!demo && status) || !event) {
       el('project').textContent = ''
       el('activity').textContent = status || 'Wyślij prompt w Codexie lub Claude Code. Możesz też włączyć demo.'
@@ -34,7 +34,21 @@ function start() {
     el('activity').replaceChildren(source, ' · ' + descriptions[event.kind] + ' · ' +
       clock.format(event.at) + ' · Moduły: ' + number.format(project.modules))
   }
-  show(live)
+  function selectWorld(islands) {
+    document.body.classList.toggle('islands', islands)
+    el('city').setAttribute('aria-pressed', !islands)
+    el('islands').setAttribute('aria-pressed', islands)
+    if (world.setIslands(islands)) show(demo || live, [], true)
+  }
+  let preference
+  try { preference = localStorage.getItem('megabase.world') } catch {}
+  for (const id of ['city', 'islands']) {
+    el(id).onclick = () => {
+      selectWorld(id === 'islands')
+      try { localStorage.setItem('megabase.world', id) } catch {}
+    }
+  }
+  selectWorld(preference === 'islands')
   stream.onmessage = ({ data }) => {
     const next = JSON.parse(data)
     status = next.error || ''
@@ -101,12 +115,12 @@ function start() {
   el('orbit').onclick = () => {
     const rotate = el('orbit').getAttribute('aria-pressed') !== 'true'
     el('orbit').setAttribute('aria-pressed', rotate)
-    city.rotate(rotate)
+    world.rotate(rotate)
   }
   el('reset').onclick = () => {
-    city.rotate(false)
+    world.rotate(false)
     el('orbit').setAttribute('aria-pressed', 'false')
-    city.reset()
+    world.reset()
   }
   el('hide').onclick = () => document.body.classList.toggle('clean')
   document.querySelector('canvas').onclick = () => document.body.classList.remove('clean')
