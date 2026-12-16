@@ -1,7 +1,7 @@
 import { createWorld } from './city.js'
 
-const worlds = ['city', 'islands', 'forest']
 const el = id => document.getElementById(id)
+const worlds = ['city', 'islands', 'towns', 'forest']
 const descriptions = {
   start: 'Nowy prompt', 'tool-pre': 'Uruchomienie narzędzia', 'tool-post': 'Użycie narzędzia',
   build: 'Zmiana pliku', attention: 'Czeka na zgodę', complete: 'Koniec tury',
@@ -72,9 +72,15 @@ function start() {
     el(id).onclick = () => {
       selectWorld(id)
       rememberWorld(id)
+      if (location.search) {
+        const url = new URL(location.href)
+        url.searchParams.delete('world')
+        history.replaceState(null, '', url)
+      }
     }
   }
-  selectWorld(savedWorld())
+  const requested = new URLSearchParams(location.search).get('world')
+  selectWorld(worlds.includes(requested) ? requested : savedWorld())
   stream.onmessage = ({ data }) => {
     const next = JSON.parse(data)
     status = next.error || ''

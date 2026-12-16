@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { town, sea } from './towns.js'
 import { grove, tree } from './forest.js'
 import { clouds, island } from './archipelago.js'
 
@@ -320,7 +321,7 @@ function position(i) {
   return new T.Vector3(10 * ring * Math.cos(angle), 0, -10 * ring * Math.sin(angle))
 }
 
-function district(root, labels, pos, id, index, tint, world) {
+function district(root, labels, pos, id, index, tint, mode) {
   const group = new T.Group()
   group.position.copy(pos)
   root.add(group)
@@ -336,7 +337,7 @@ function district(root, labels, pos, id, index, tint, world) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   let modules, top, pulse
-  if (world === 'forest') {
+  if (mode === 'forest') {
     const plant = tree(group, tint, seed, agentColors, random, glow, clear)
     return {
       pos, label, animate: plant.animate, trigger: plant.trigger, top: plant.top,
@@ -349,7 +350,7 @@ function district(root, labels, pos, id, index, tint, world) {
       },
     }
   }
-  if (world === 'islands') {
+  if (mode === 'islands') {
     const land = island(group, tint, seed, random(seed), agentColors)
     return {
       pos: group.position, label, animate: land.animate, trigger: land.trigger, top: land.top, radius: land.radius,
@@ -360,6 +361,16 @@ function district(root, labels, pos, id, index, tint, world) {
         const before = land.radius()
         land.grow(modules, now)
         return before !== land.radius()
+      },
+    }
+  }
+  if (mode === 'towns') {
+    const land = town(group, tint, seed, random(seed), agentColors, index)
+    return {
+      pos, label, group, animate: land.animate, trigger: land.trigger, top: land.top,
+      update(project) {
+        describe(project)
+        land.grow(project.modules)
       },
     }
   }
@@ -475,23 +486,30 @@ export function createWorld(canvas, labels) {
   scene.add(root)
   const environment = new T.Group()
   scene.add(environment)
-  let traffic, islands, world
+  let traffic, mode, daylight
   function setWorld(value) {
-    if (world === value) return false
-    world = value
-    islands = world === 'islands'
-    const woodland = world === 'forest'
-    clear(environment)
-    scene.background = islands ? null : woodland ? new T.Color(0x102e42) : night
-    scene.fog.color.setHex(islands ? 0xfff0df : woodland ? 0x17445b : 0x0c2036)
-    sky.color.setHex(islands ? 0xfffaff : 0xcfe8ff)
-    sky.groundColor.setHex(islands ? 0xc8a4c7 : woodland ? 0x529e9d : 0x5281ae)
-    sky.intensity = islands ? 1.95 : woodland ? 1.45 : 1.6
-    rim.intensity = islands ? .72 : 2.7
-    sun.intensity = woodland ? 2.65 : 2.25
-    traffic = woodland ? grove(environment, random(732), glow)
-      : islands ? clouds(environment, random(732)) : foundation(environment)
+    if (mode === value) return false
+    mode = value
+    const woodland = mode === 'forest'
+    daylight = mode === 'towns' || mode === 'islands'
     camera = woodland ? isometric : perspective
+    sun.intensity = woodland ? 2.65 : 2.25
+    const towns = mode === 'towns'
+    renderer.shadowMap.enabled = sun.castShadow = towns
+    sun.shadow.mapSize.set(2048, 2048)
+    Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 95 })
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.shadow.normalBias = .025
+    sun.position.set(-4, 7, 3).multiplyScalar(5)
+    clear(environment)
+    scene.background = towns ? new T.Color(0x438791) : daylight ? null : woodland ? new T.Color(0x102e42) : night
+    scene.fog.color.setHex(towns ? 0xb5e7ee : daylight ? 0xfff0df : woodland ? 0x17445b : 0x0c2036)
+    sky.color.setHex(daylight ? 0xfffaff : 0xcfe8ff)
+    sky.groundColor.setHex(daylight ? 0xc8a4c7 : woodland ? 0x529e9d : 0x5281ae)
+    sky.intensity = daylight ? 1.95 : woodland ? 1.45 : 1.6
+    rim.intensity = daylight ? .72 : 2.7
+    traffic = woodland ? grove(environment, random(732), glow)
+      : towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
     reset()
     return true
   }
@@ -506,8 +524,8 @@ export function createWorld(canvas, labels) {
   let time = 0, last = 0, dirty = true
 
   function reset() {
-    angle = world === 'forest' ? Math.PI / 4 : azimuth
-    elevation = world === 'forest' ? Math.atan(Math.SQRT1_2) : islands ? .56 : .49
+    angle = mode === 'forest' ? Math.PI / 4 : azimuth
+    elevation = mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -581,7 +599,7 @@ export function createWorld(canvas, labels) {
     if (!entries.length) entries.push(['empty', { name: '', modules: 0 }])
     if (districts.has('empty') && entries[0][0] !== 'empty') return update(projects, events, true, recent)
     const latest = new Map()
-    if (world === 'forest') {
+    if (mode === 'forest') {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
@@ -589,17 +607,18 @@ export function createWorld(canvas, labels) {
       if (!districts.has(id)) {
         const index = districts.size
         const pos = position(index)
-        if (world === 'forest') pos.applyAxisAngle(upAxis, Math.PI / 4 - azimuth)
+        if (mode === 'towns') pos.multiplyScalar(1.16)
+        if (mode === 'forest') pos.applyAxisAngle(upAxis, Math.PI / 4 - azimuth)
         const tint = id === 'empty' ? silver : projectColors[index % projectColors.length]
         let nearest
         for (const { pos: other } of districts.values()) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
         }
-        if (nearest && world === 'city') {
+        if (nearest && mode === 'city') {
           const packet = bridge(root, nearest, pos, tint)
           routes.push({ packet, a: nearest, b: pos })
         }
-        const part = district(root, labels, pos, id, index, tint, world)
+        const part = district(root, labels, pos, id, index, tint, mode)
         part.label.onclick = () => {
           focus = focus === part ? null : part
           fixedDistance = undefined
@@ -611,7 +630,7 @@ export function createWorld(canvas, labels) {
       }
       if (districts.get(id).update(project, time, latest.get(id))) resized = true
     }
-    if (islands && resized) arrangeIslands()
+    if (mode === 'islands' && resized) arrangeIslands()
     // Give the latest activity first claim on label space in narrow views.
     labelOrder = [...districts].sort(([a], [b]) => Number(b === active) - Number(a === active))
     if (!reduced.matches) {
@@ -635,15 +654,15 @@ export function createWorld(canvas, labels) {
         if (!focus || focus === d) {
           extent = Math.max(extent, focus ? 0 : d.pos.length())
           height = Math.max(height, d.top())
-          radius = Math.max(radius, (focus ? 0 : d.pos.length()) + (islands ? d.radius() + .6 : 4.7))
+          radius = Math.max(radius, (focus ? 0 : d.pos.length()) + (mode === 'islands' ? d.radius() + .6 : 4.7))
         }
       }
-      const depth = (islands ? radius - 4.9 : extent) * (1.05 + Math.sin(elevation) * .45)
-      const headroom = world === 'forest' ? 5 + height * .13 : islands ? 10 : 6
-      const view = Math.max(height + headroom + depth, (radius * 2.23) / perspective.aspect)
+      const depth = (mode === 'islands' ? radius - 4.9 : extent) * (1.05 + Math.sin(elevation) * .45)
+      const margin = mode === 'forest' ? 5 + height * .13 : mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
+      const view = Math.max(height + margin + depth, (radius * 2.23) / perspective.aspect)
       const desired = view * zoom / span
       distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-      destination.set(focus?.pos.x ?? 0, height * (islands ? .18 : world === 'forest' ? .43 : .36), focus?.pos.z ?? 0)
+      destination.set(focus?.pos.x ?? 0, height * (mode === 'islands' ? .18 : mode === 'city' ? .36 : .43), focus?.pos.z ?? 0)
       target.lerp(destination, blend)
       if (lockNextFrame) {
         fixedDistance = distance / zoom
@@ -662,9 +681,16 @@ export function createWorld(canvas, labels) {
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    scene.fog.density = (islands ? .39 : world === 'forest' ? .36 : .75) / (distance + 12)
+    scene.fog.density = (mode === 'towns' ? .25 : daylight ? .39 : mode === 'forest' ? .36 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
+      if (mode === 'towns') {
+        d.group.visible = !focus || focus === d
+        if (!d.group.visible) {
+          d.label.hidden = true
+          continue
+        }
+      }
       d.animate(time, reduced.matches)
       const point = vector.copy(d.pos)
       point.y = d.top()
@@ -676,7 +702,7 @@ export function createWorld(canvas, labels) {
       const x = T.MathUtils.clamp(projectedX, w / 2 + 5, innerWidth - w / 2 - 5)
       const hidden = id === 'empty' || (focus && focus !== d) || point.z > 1 || y < 74 || y > innerHeight - 106 ||
         projectedX < 0 || projectedX > innerWidth ||
-        bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (islands ? 30 : 39))
+        bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (daylight ? 30 : 39))
       if (d.label.hidden !== Boolean(hidden)) d.label.hidden = Boolean(hidden)
       if (!hidden) {
         d.label.style.transform = 'translate(' + x + 'px,' + y + 'px) translateX(-50%)'
