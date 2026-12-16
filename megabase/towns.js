@@ -1,11 +1,47 @@
 import * as T from './three.module.min.js'
 
 const tau = Math.PI * 2
-const ivory = 0xfff1cc, stone = 0xd7bba2, deep = 0x25445b, timber = 0x834c38
-const walls = [0xff7151, 0xffb637, 0x65ceba, 0xffefcf, 0x559aca, 0xf69084]
-const tiles = [0xc44432, 0xe15d35, 0x475976]
+const ivory = 0xfff1cc, stone = 0x99a3a2, deep = 0x25445b, timber = 0x834c38
+const walls = [0xfb4053, 0xff9970, 0x39ceb3, 0xfff6df, 0x57cde2, 0xe76689, 0xcada87]
+const tiles = [0xd47e61, 0xe6a078, 0xe2bb85]
 const plaster = new T.MeshLambertMaterial({ flatShading: true })
-const water = new T.MeshBasicMaterial({ color: 0x53c6ce, transparent: true, opacity: .76 })
+const ink = new T.MeshBasicMaterial({ color: 0x51384b, side: T.BackSide })
+const trim = 0x994158
+// Use local distances so masonry keeps its scale around rotated facades.
+plaster.onBeforeCompile = shader => {
+  const varying = 'varying vec3 vMasonry;\n'
+  shader.vertexShader = varying + shader.vertexShader.replace('#include <begin_vertex>', `
+    #include <begin_vertex>
+    vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+    vec3 local = position * size;
+    float horizontal = abs(normal.z) > .5 ? local.x : local.z;
+    vMasonry = vec3(horizontal, local.y, min(size.x, size.z));
+    if (abs(normal.y) > .5) vMasonry.xy = vec2(local.z, local.x * 1.35);
+  `)
+  shader.fragmentShader = varying + shader.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    vec2 cell = vMasonry.xy * vec2(3.9, 6.2);
+    cell.x += .5 * mod(floor(cell.y), 2.);
+    float grain = fract(sin(dot(floor(cell), vec2(12.9898,78.233))) * 43758.5453);
+    vec2 gap = abs(fract(cell) - .5);
+    float seam = smoothstep(.405, .5, max(gap.x, gap.y));
+    float strength = smoothstep(.12, .4, vMasonry.z) * (1. - smoothstep(.32, 1.1, length(fwidth(cell))));
+    diffuseColor.rgb *= 1. + strength * ((grain - .5) * .28 - seam * .21);
+  `)
+}
+const wing = new T.BufferGeometry()
+wing.setAttribute('position', new T.Float32BufferAttribute([
+  0, 0, 0, .13, .08, .045, .09, .06, -.07,
+  .13, .08, .045, .09, .06, -.07, .28, .035, -.095,
+], 3))
+const feather = new T.MeshBasicMaterial({ color: 0xfff9df, side: T.DoubleSide })
+const water = new T.MeshBasicMaterial({ color: 0x438791, transparent: true, opacity: .82 })
+water.onBeforeCompile = shader => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52,.75,.76), smoothstep(.7, 1.65, gl_FragCoord.z / gl_FragCoord.w / 46.));
+  `)
+}
 const sparkle = new T.MeshBasicMaterial({ transparent: true, opacity: .48 })
 
 function wedge() {
@@ -45,6 +81,18 @@ function assembly(parent, material = plaster) {
         mesh.setMatrixAt(i, matrix)
         mesh.setColorAt(i, color)
       })
+      if (material === plaster) {
+        const outlines = items.filter(([m]) => Math.abs(m.determinant()) > .12)
+        if (outlines.length) {
+          const lines = new T.InstancedMesh(geometry, ink, outlines.length)
+          outlines.forEach(([m], i) => {
+            const size = new T.Vector3().setFromMatrixScale(m)
+            const expansion = new T.Vector3(1, 1, 1).divide(size).multiplyScalar(.026).addScalar(1)
+            lines.setMatrixAt(i, m.clone().scale(expansion))
+          })
+          parent.add(lines)
+        }
+      }
       parent.add(mesh)
     }
   }
@@ -70,31 +118,46 @@ export function sea(parent, rnd) {
   }
 }
 
-function house(add, color, tile, floors, width) {
-  const eaves = .44 + floors * .79
-  add(box, color, 0, (.4 + eaves) / 2, 0, width, eaves - .4, 1.24)
-  add(box, stone, 0, .48, 0, width + .04, .16, 1.28)
-  add(box, ivory, 0, eaves, 0, width + .08, .11, 1.32)
-  add(roof, color, 0, eaves, 0, width, .59, 1.24)
-  add(roof, tile, 0, eaves + .05, 0, width + .18, .66, 1.43)
-  add(roof, color, 0, eaves + .05, .716, width - .04, .54, .012)
-  add(box, deep, 0, eaves + .21, .729, .14, .16, .025)
-  add(box, ivory, -.31, eaves + .48, -.35, .19, .72, .19)
-  add(box, tile, -.31, eaves + .86, -.35, .24, .1, .24)
+function windowPane(add, x, y, z) {
+  add(box, ivory, x, y, z, .33, .38, .052)
+  add(box, deep, x, y, z + .032, .245, .3, .025)
+  add(box, ivory, x, y, z + .05, .036, .31, .018)
+  add(box, ivory, x, y, z + .05, .25, .038, .018)
+}
+
+function railing(add, y, z, width) {
+  add(box, trim, 0, y, z, width, .095, .1)
+  for (let j = -3; j <= 3; j++) add(box, deep, j * width / 6, y + .17, z, .021, .32, .021)
+  add(box, deep, 0, y + .33, z, width, .028, .028)
+}
+
+function house(add, color, tile, floors, width, base, tower) {
+  const eaves = base + floors * .88
+  if (tower) {
+    add(round, color, 0, (base + eaves) / 2, 0, .59, eaves - base)
+    add(round, trim, 0, eaves, 0, .64, .1)
+    add(spire, tile, 0, eaves + .39, 0, .71, .74)
+    add(spire, trim, 0, eaves + .85, 0, .16, .6)
+    add(leaf, trim, 0, eaves + 1.06, 0, .09, .12)
+    for (let i = 0; i < floors; i++) windowPane(add, 0, base + .46 + .88 * i, .59)
+    return
+  }
+  add(box, color, 0, (base + eaves) / 2, 0, width, eaves - base, 1.24)
+  add(box, trim, 0, base + .07, 0, width + .05, .14, 1.28)
+  add(box, trim, 0, eaves, 0, width + .08, .1, 1.32)
+  add(roof, tile, 0, eaves + .04, 0, width + .18, .63, 1.43)
+  add(roof, color, 0, eaves, .716, width, .57, .025)
+  add(box, deep, 0, eaves + .21, .74, .14, .14, .025)
   for (let floor = 0; floor < floors; floor++) {
-    const y = .88 + floor * .79
+    const y = base + .46 + floor * .88
+    if (!floor) {
+      add(box, ivory, -.23, y - .12, .63, .39, .7, .07)
+      add(box, timber, -.23, y - .14, .68, .28, .64, .045)
+      add(leaf, 0xffee8e, .18, y + .07, .7, .082, .09)
+    } else windowPane(add, 0, y, .63)
     for (const side of [-1, 1]) {
-      const x = side * width * .235
-      const door = !floor && side === -1
-      add(box, ivory, x, y - (door ? .12 : 0), .63, .34, door ? .71 : .46, .06)
-      add(box, door ? timber : deep, x, y - (door ? .14 : 0), .666, .23, door ? .65 : .35, .035)
-      if (!door) add(box, ivory, x, y - .23, .68, .39, .07, .15)
-      add(box, deep, side * width / 2, y, .21, .035, .33, .2)
-    }
-    if (floor === 1) {
-      add(box, ivory, 0, y - .32, .77, width * .89, .09, .38)
-      for (let j = -3; j <= 3; j++) add(box, deep, j * width * .13, y - .17, .94, .035, .27, .035)
-      add(box, deep, 0, y - .03, .94, width * .84, .04, .04)
+      add(box, ivory, side * width / 2, y, .13, .045, .36, .3)
+      add(box, deep, side * (width / 2 + .03), y, .13, .025, .27, .22)
     }
   }
 }
@@ -102,55 +165,69 @@ function house(add, color, tile, floors, width) {
 function waterfront(parent, count, level, seed, tint) {
   const { frame, mount } = assembly(parent)
   const add = frame()
-  const radius = 1.95 + count * .15
-  add(round, 0x328fa4, 0, .018, 0, radius + .26, .03)
-  add(round, 0x92e6df, 0, .041, 0, radius + .09, .02)
-  add(round, 0x897570, 0, .2, 0, radius, .36)
-  add(round, ivory, 0, .38, 0, radius + .05, .1)
-  const heading = .56 + Math.sin(seed) * .43
-  const quay = frame(heading, radius)
-  for (let i = 0; i < 9; i++) quay(box, timber, 0, .27, i * .125, .8, .12, .114)
+  const radius = 2.26 + count * .12
+  const heading = .56 + Math.sin(seed) * .16
+  const lots = count + 5
+  const terrace = radius - 1.34
+  add(round, stone, 0, .56, 0, terrace + .51, 1.12)
+  add(round, trim, 0, 1.1, 0, terrace + .54, .12)
+  const height = 4.65 + level * .64 + .2 * Math.cos(seed)
+  const floors = Math.floor((height - 1.2) / .88)
+  house(frame(heading), ivory, tiles[1], floors, 1.44, height - floors * .88, false)
+  add(round, timber, 0, height + .93, 0, .026, .74)
+  // Inner houses climb up to the summit. Keep the staircase open at the front.
+  const inner = 4 + Math.floor(count / 2)
+  for (let i = 1; i < inner; i++) {
+    const angle = heading + tau * i / inner
+    const base = 1.12 + (i % 3) * .22
+    const plot = frame(angle, terrace * .68)
+    if (i) plot(round, stone, 0, base / 2, 0, .89, base)
+    house(plot, i % 4 ? walls[(seed + i * 3) % walls.length] : tint,
+      tiles[i % 3], 2 + Math.floor(level / 2) + (i % 2), 1.42, base, i % 4 === 1)
+  }
+  // A covered passage connects the upper houses above the front steps.
+  const gate = frame(heading, terrace * .73)
+  const lintel = 2.64 + level * .14
   for (const sign of [-1, 1]) {
-    for (const z of [.2, .95]) quay(round, timber, sign * .37, .25, z, .063, .5)
+    gate(box, stone, sign * .66, lintel / 2, 0, .39, lintel, .93)
+    gate(box, trim, sign * .66, lintel - .28, 0, .45, .11, 1)
   }
-  // Fill the rear crescent first, leaving a gap for the landing.
-  const lots = count <= 5 ? 7 : count <= 8 ? 10 : 13
+  gate(box, stone, 0, lintel, 0, 1.77, .23, .95)
+  house(gate, walls[(seed + 2) % walls.length], tiles[seed % 3], 1 + Math.floor(level / 3), 1.62, lintel + .11, false)
+  const portal = frame(heading, terrace * .73 + .59)
+  railing(portal, lintel + .11, .26, 1.76)
+  portal(box, stone, 0, lintel, .1, 1.8, .2, .5)
   for (let i = 0; i < lots; i++) {
-    const slot = (i % 2 ? -1 : 1) * Math.ceil(i / 2)
-    const plot = frame(heading + Math.PI + slot * tau / lots, radius - 1.08)
-    if (i < count) {
-      const floors = 1 + (seed + i * 7) % 3 + Number(level > 2 && i % 3 === 0)
-      house(plot, i % 4 ? walls[(seed + i * 5) % walls.length] : tint,
-        tiles[(seed + i) % 3], floors, 1.25)
+    const angle = heading + tau * i / lots + (i ? .21 * (1 - 2 * i / lots) : 0)
+    const reach = radius - .98 + .23 * Math.sin(seed + i * 7)
+    const plot = frame(angle, reach)
+    const base = .58 + (i % 3) * .21
+    plot(round, 0x75b9b7, 0, .024, 0, 1.27, .045)
+    plot(round, 0xc3e6d9, 0, .05, 0, 1.15, .03)
+    if (!i) {
+      for (let step = 0; step < 15; step++) {
+        const h = .13 + Math.min(step, 9) * .137 + Math.max(0, step - 9) * .07
+        plot(box, stone, 0, h / 2, 1.51 - step * .16, .94, h, .18)
+        for (const side of [-1, 1]) {
+          plot(box, deep, side * .46, h + .14, 1.51 - step * .16, .022, .3, .022)
+          plot(box, deep, side * .46, h + .29, 1.51 - step * .16, .035, .035, .17)
+        }
+      }
+      continue
+    }
+    plot(round, stone, 0, base / 2, 0, 1.08, base)
+    plot(round, trim, 0, base, 0, 1.09, .1)
+    plot(round, stone, 0, base + .06, 0, 1.04, .06)
+    railing(plot, base + .1, .95, .92)
+    if (i % 4 === 2) {
+      plot(round, timber, 0, base + .29, .46, .22, .42)
+      plot(leaf, 0x4c9874, 0, base + .78, .46, .34, .55)
     } else {
-      plot(round, timber, 0, .76, 0, .065, .74)
-      plot(leaf, i % 2 ? 0x47996a : 0x83ba53, 0, 1.37, 0, .32, .65 + .25 * Math.sin(i), .32)
+      const floors = 1 + (seed + i) % 2 + Number(i % 5 === 1)
+      house(plot, walls[(seed + i * 5) % walls.length], tiles[(seed + i) % 3],
+        floors, 1.24, base + .09, i % 4 === 3)
     }
   }
-  const height = 2.95 + level * .63
-  const square = seed % 3 === 1
-  const lighthouse = seed % 3 === 2
-  const shaft = square ? box : round
-  const width = square ? 1.18 : .61
-  add(shaft, ivory, 0, height / 2 + .2, 0, width, height - .4)
-  if (lighthouse) {
-    for (let y = .95; y < height - 1.25; y += 1.25) add(round, 0xe14b37, 0, y, 0, .62, .52)
-  }
-  add(shaft, lighthouse ? deep : tint, 0, height - .56, 0, width * 1.035, .9)
-  add(shaft, stone, 0, height - 1.06, 0, width * 1.1, .14)
-  const sides = square ? 4 : 8
-  for (let i = 0; i < sides; i++) {
-    const face = frame(i * tau / sides, .63)
-    for (const x of square ? [-.22, .22] : [0]) {
-      face(box, lighthouse ? 0xffdc70 : deep, x, height - .54, 0, .23, .47, .05)
-    }
-    if (square) {
-      for (let y = 1; y < height - 1.5; y += .87) face(box, deep, 0, y, -.04, .16, .37, .04)
-    }
-  }
-  add(shaft, ivory, 0, height, 0, width * 1.16, .19)
-  add(square ? pyramid : spire, lighthouse ? deep : tiles[seed % 2], 0, height + .6, 0, square ? 1.08 : .85, 1.2)
-  add(round, timber, 0, height + 1.45, 0, .032, .78)
   mount()
   return { radius, height }
 }
@@ -161,6 +238,7 @@ export function town(group, tint, seed, rnd, agents) {
   reflection.scale.y = -.48
   group.add(reflection)
   group.add(land, boat)
+  group.scale.set(1.09, .87, 1.09)
   const craft = assembly(boat)
   const add = craft.frame()
   add(leaf, timber, 0, .09, 0, .53, .16, .22)
@@ -190,6 +268,7 @@ export function town(group, tint, seed, rnd, agents) {
     for (const mesh of reflection.children) mesh.dispose()
     reflection.clear()
     for (const mesh of land.children) {
+      if (mesh.material === ink) continue
       const mirror = new T.InstancedMesh(mesh.geometry, plaster, 0)
       mirror.instanceMatrix = mesh.instanceMatrix
       mirror.instanceColor = mesh.instanceColor
@@ -198,7 +277,7 @@ export function town(group, tint, seed, rnd, agents) {
     }
     radius = layout.radius
     height = layout.height
-    flag.position.y = height + 1.65
+    flag.position.y = height + 1.19
   }
   function trigger(event, now) {
     if (attention && now < until && event.kind !== 'attention') return
@@ -207,10 +286,26 @@ export function town(group, tint, seed, rnd, agents) {
     paint(attention ? 0xff2424 : agents[event.source])
   }
   const phase = rnd() * tau
+  const gulls = new T.InstancedMesh(wing, feather, 10)
+  gulls.frustumCulled = false
+  group.add(gulls)
+  const pose = new T.Object3D()
   function animate(now, reduced) {
     const t = reduced ? 0 : now / 1000
+    for (let i = 0; i < gulls.count / 2; i++) {
+      const bearing = phase + t * .29 + i * 2.38
+      const r = radius + .5 + .38 * Math.sin(i * 6.7)
+      pose.position.set(Math.sin(bearing) * r, height * .61 + .9 * Math.sin(bearing + i), Math.cos(bearing) * r)
+      for (let side = 0; side < 2; side++) {
+        pose.rotation.set(0, bearing - Math.PI / 2, (side ? 1 : -1) * .28 * Math.sin(t * 5 + i), 'YXZ')
+        pose.scale.x = side ? 1 : -1
+        pose.updateMatrix()
+        gulls.setMatrixAt(2 * i + side, pose.matrix)
+      }
+    }
+    gulls.instanceMatrix.needsUpdate = true
     const a = phase + t * .13
-    const distance = radius + 1.38
+    const distance = radius + 1.25
     reflection.position.x = .055 * Math.sin(t * 2.7 + phase)
     boat.position.set(distance * Math.sin(a), .04 + .04 * Math.sin(2 * t), distance * Math.cos(a))
     boat.rotation.set(0, a, .065 * Math.sin(t * 2.4))
@@ -221,5 +316,5 @@ export function town(group, tint, seed, rnd, agents) {
     flag.scale.setScalar(until ? 1.65 + .32 * Math.sin(8 * t) : 1)
     flag.rotation.y = .56 + .22 * Math.sin(t * 3)
   }
-  return { grow, animate, trigger, top: () => height + 1.94 }
+  return { grow, animate, trigger, top: () => (height + 1.62) * group.scale.y }
 }

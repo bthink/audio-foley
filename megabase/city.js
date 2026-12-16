@@ -338,7 +338,7 @@ function district(root, labels, pos, id, index, tint, mode) {
     const build = mode === 'towns' ? town : island
     const land = build(group, tint, seed, random(seed), agentColors)
     return {
-      pos, label, animate: land.animate, trigger: land.trigger, top: land.top,
+      pos, label, group, animate: land.animate, trigger: land.trigger, top: land.top,
       update(project) {
         describe(project)
         land.grow(project.modules)
@@ -468,7 +468,7 @@ export function createWorld(canvas, labels) {
     sun.shadow.normalBias = .025
     sun.position.set(-4, 7, 3).multiplyScalar(5)
     clear(environment)
-    scene.background = towns ? new T.Color(0x53c6ce) : daylight ? null : night
+    scene.background = towns ? new T.Color(0x438791) : daylight ? null : night
     scene.fog.color.setHex(towns ? 0xb5e7ee : daylight ? 0xfff0df : 0x0c2036)
     sky.color.setHex(daylight ? 0xfffaff : 0xcfe8ff)
     sky.groundColor.setHex(daylight ? 0xc8a4c7 : 0x5281ae)
@@ -490,7 +490,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = azimuth
-    elevation = mode === 'towns' ? .66 : daylight ? .56 : .49
+    elevation = mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -547,7 +547,7 @@ export function createWorld(canvas, labels) {
       if (!districts.has(id)) {
         const index = districts.size
         const pos = position(index)
-        if (mode === 'towns') pos.multiplyScalar(1.12)
+        if (mode === 'towns') pos.multiplyScalar(1.16)
         const tint = id === 'empty' ? silver : projectColors[index % projectColors.length]
         let nearest
         for (const { pos: other } of districts.values()) {
@@ -596,10 +596,11 @@ export function createWorld(canvas, labels) {
       }
       const radius = extent + 4.7
       const depth = extent * (1.05 + Math.sin(elevation) * .45)
-      const view = Math.max(height + (mode === 'islands' || (mode === 'towns' && focus) ? 10 : 6) + depth, (radius * 2.23) / camera.aspect)
+      const margin = mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
+      const view = Math.max(height + margin + depth, (radius * 2.23) / camera.aspect)
       const desired = view * zoom / (2 * Math.tan(camera.fov * Math.PI / 360))
       distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-      destination.set(focus?.pos.x ?? 0, mode === 'islands' ? height * .18 : height * .36, focus?.pos.z ?? 0)
+      destination.set(focus?.pos.x ?? 0, height * (mode === 'islands' ? .18 : mode === 'towns' ? .43 : .36), focus?.pos.z ?? 0)
       target.lerp(destination, blend)
       if (lockNextFrame) {
         fixedDistance = distance / zoom
@@ -614,6 +615,13 @@ export function createWorld(canvas, labels) {
     scene.fog.density = (mode === 'towns' ? .25 : daylight ? .39 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
+      if (mode === 'towns') {
+        d.group.visible = !focus || focus === d
+        if (!d.group.visible) {
+          d.label.hidden = true
+          continue
+        }
+      }
       d.animate(time, reduced.matches)
       const point = vector.copy(d.pos)
       point.y = d.top()
