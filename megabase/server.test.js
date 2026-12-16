@@ -24,7 +24,7 @@ test('loopback stream reads initial state, observes updates and rejects foreign 
   assert.equal(await index.text(), await (await fetch(base + '/')).text())
   assert.equal((await fetch(base + '/config.json')).status, 404)
   assert.equal((await fetch(base + '/events', { headers: { Origin: 'https://other.invalid' } })).status, 403)
-  for (const asset of ['/app.js', '/city.js', '/archipelago.js', '/territory.js', '/towns.js', '/forest.js', '/orbit.js', '/projects.js']) {
+  for (const asset of ['/app.js', '/city.js', '/archipelago.js', '/territory.js', '/towns.js', '/railway.js', '/forest.js', '/orbit.js', '/projects.js']) {
     const script = await fetch(base + asset)
     assert.equal(script.status, 200, asset)
     assert.equal(script.headers.get('content-type'), 'text/javascript')

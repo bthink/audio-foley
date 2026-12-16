@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { constructionCount, settlementCount, settlementStages, territory } from './territory.js'
+import { constructionCount, settlementCount, settlementStages, territory, trainLengths } from './territory.js'
 
 test('settlements continue beyond the castle and add four sites per doubling', () => {
   assert.deepEqual([0, 24, 25, 75, 150, 220, 239, 240, 480, 960, 100000].map(settlementCount),
@@ -39,4 +39,12 @@ test('island workshops and watchtowers fill gaps without shifting land unlocks',
   for (let n = 240; n <= 100000; n++) {
     assert.equal(settlementCount(n), 4 + Math.floor(4 * Math.log2(n / 240)))
   }
+})
+
+test('freight opens at 100 modules and each train fits at most five wagons', () => {
+  assert.deepEqual(trainLengths(1), { passenger: 2, freight: 0 })
+  assert.deepEqual(trainLengths(99), { passenger: 5, freight: 0 })
+  assert.deepEqual(trainLengths(100), { passenger: 5, freight: 2 })
+  assert.deepEqual(trainLengths(200), { passenger: 6, freight: 3 })
+  assert.deepEqual(trainLengths(100000), { passenger: 6, freight: 6 })
 })

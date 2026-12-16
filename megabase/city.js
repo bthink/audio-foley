@@ -1,5 +1,6 @@
 import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
+import { countryside, depot, junction } from './railway.js'
 import { town, sea } from './towns.js'
 import { space, station } from './orbit.js'
 import { grove, tree } from './forest.js'
@@ -367,9 +368,10 @@ function district(root, labels, pos, id, index, tint, mode) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   let modules, top, pulse
-  if (mode === 'forest' || mode === 'orbit') {
+  if (mode === 'forest' || mode === 'orbit' || mode === 'railway') {
     const model = mode === 'orbit'
       ? station(group, tint, seed, agentColors, parts, glow, clear)
+      : mode === 'railway' ? depot(group, tint, seed, agentColors, parts, glow, random)
       : tree(group, tint, seed, agentColors, random, glow, clear)
     return {
       pos, label, animate: model.animate, trigger: model.trigger, top: model.top,
@@ -554,11 +556,12 @@ export function createWorld(canvas, labels) {
     if (mode === value) return false
     mode = value
     const woodland = mode === 'forest'
-    daylight = mode === 'towns' || mode === 'islands'
+    const railway = mode === 'railway'
+    daylight = railway || mode === 'towns' || mode === 'islands'
     camera = woodland ? isometric : perspective
     sun.intensity = woodland ? 2.65 : 2.25
     const towns = mode === 'towns'
-    renderer.shadowMap.enabled = sun.castShadow = towns
+    renderer.shadowMap.enabled = sun.castShadow = towns || railway
     sun.shadow.mapSize.set(2048, 2048)
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 95 })
     sun.shadow.camera.updateProjectionMatrix()
@@ -572,6 +575,7 @@ export function createWorld(canvas, labels) {
     sky.intensity = daylight ? 1.95 : woodland ? 1.45 : 1.6
     rim.intensity = daylight ? .72 : 2.7
     traffic = mode === 'orbit' ? space(environment, random(732), parts, glow)
+      : railway ? countryside(environment, random(732), parts)
       : woodland ? grove(environment, random(732), glow)
       : towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
     reset()
@@ -589,7 +593,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = mode === 'forest' ? Math.PI / 4 : azimuth
-    elevation = mode === 'orbit' ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
+    elevation = mode === 'railway' ? .74 : mode === 'orbit' ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -663,7 +667,7 @@ export function createWorld(canvas, labels) {
       zoom = 1
     }
     const latest = new Map()
-    if (mode === 'forest' || mode === 'orbit') {
+    if (mode === 'forest' || mode === 'orbit' || mode === 'railway') {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
@@ -677,6 +681,7 @@ export function createWorld(canvas, labels) {
         for (const { pos: other } of districts.values()) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
         }
+        if (nearest && mode === 'railway') junction(root, nearest, pos, parts)
         if (nearest && mode === 'city') {
           const packet = bridge(root, nearest, pos, tint)
           routes.push({ packet, a: nearest, b: pos })
@@ -721,11 +726,11 @@ export function createWorld(canvas, labels) {
         }
       }
       const depth = (mode === 'islands' ? radius - 4.9 : extent) * (1.05 + Math.sin(elevation) * .45)
-      const margin = mode === 'forest' ? 5 + height * .13 : mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
+      const margin = mode === 'railway' ? 7.6 + extent * .38 : mode === 'forest' ? 5 + height * .13 : mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
       const view = Math.max(height + margin + depth, (radius * 2.23) / perspective.aspect)
       const desired = view * zoom / span
       distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-      destination.set(focus?.pos.x ?? 0, height * (mode === 'islands' ? .18 : mode === 'city' ? .36 : .43), focus?.pos.z ?? 0)
+      destination.set(focus?.pos.x ?? 0, height * (mode === 'railway' ? .08 : mode === 'islands' ? .18 : mode === 'city' ? .36 : .43), focus?.pos.z ?? 0)
       target.lerp(destination, blend)
       if (lockNextFrame) {
         fixedDistance = distance / zoom

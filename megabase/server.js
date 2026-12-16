@@ -9,6 +9,7 @@ const host = '127.0.0.1'
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
+  ['/railway.js', 'railway.js'],
   ['/towns.js', 'towns.js'], ['/orbit.js', 'orbit.js'],
   ['/forest.js', 'forest.js'], ['/projects.js', 'projects.js'],
   ['/archipelago.js', 'archipelago.js'], ['/territory.js', 'territory.js'],
