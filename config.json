@@ -4,5 +4,6 @@
   "buildVariants": ["build-01.wav", "build-02.wav", "build-03.wav"],
   "soundOverride": "start.wav",
   "enabledEvents": ["start", "build", "tool-pre", "tool-post", "complete"],
+  "megabase": true,
   "muted": false
 }

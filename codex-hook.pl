@@ -1,6 +1,7 @@
 #!/usr/bin/perl
 use strict;
 use warnings;
+use Encode qw(encode_utf8);
 use FindBin qw($RealBin);
 use JSON::PP qw(decode_json);
 
@@ -35,5 +36,6 @@ if ($sound eq 'tool-post' && ($payload->{tool_name} // '') eq 'apply_patch') {
 # Stop expects JSON. The hook reports no decision or context to Codex.
 print "{}\n" if $sound eq 'complete';
 open STDOUT, '>', '/dev/null' or exit 0;
+local $ENV{FOLEY_CODEX_CWD} = encode_utf8($payload->{cwd} // $ENV{PWD} // '');
 system "$RealBin/play.sh", @play_args;
 exit 0;

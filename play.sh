@@ -24,6 +24,15 @@ open my $file, '<:raw', "$RealBin/config.json" or die "config.json: $!\n";
 my $config = do { local $/; decode_json(<$file>) };
 close $file;
 die "config.json: oczekiwano obiektu JSON\n" unless ref($config) eq 'HASH';
+# First launch creates this private directory. A broken display or state
+# file must never silence the existing audio hooks.
+my $city = "$ENV{HOME}/.audio-foley/megabase";
+if ($config->{megabase} && -d $city && -o $city && !-l $city) {
+    eval {
+        require "$RealBin/megabase/Recorder.pm";
+        Recorder::record($city, $event);
+    };
+}
 exit 0 if $config->{muted};
 
 my $volume = $config->{volumePercent} // '';
