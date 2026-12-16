@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js'
 
-export const colors = { codex: 0x51efff, claude: 0xff9751 }
+const agentColors = { codex: 0x51efff, claude: 0xff9751 }
+const projectColors = [0xb69aff, 0xb9ed67, 0xff80c2, 0x7fa8ff, 0x5aedb3, 0xffdd70]
 const steel = 0x384f68, dark = 0x0e1c2b, silver = 0x8faec5, ink = 0x030916
 const ice = 0xd7faff, amber = 0xffb36b
 const tau = Math.PI * 2
@@ -316,16 +317,17 @@ function position(i) {
   return new T.Vector3(10 * ring * Math.cos(angle), 0, -10 * ring * Math.sin(angle))
 }
 
-function district(root, labels, pos, id, index) {
+function district(root, labels, pos, id, index, tint) {
   const group = new T.Group()
   group.position.copy(pos)
   root.add(group)
   const structure = new T.Group()
   const label = document.createElement('button')
   label.className = 'label'
+  label.style.setProperty('--accent', '#' + tint.toString(16).padStart(6, '0'))
   labels.append(label)
   const seed = parseInt(id.slice(0, 7), 16) || (index + 1) * 7369
-  let tint, modules, top, pulse
+  let modules, top, pulse
   const moving = new T.Group()
   const block = parts()
   // The frame slides around the mast and remains as the uppermost band.
@@ -348,9 +350,7 @@ function district(root, labels, pos, id, index) {
   group.add(spark)
 
   function update(project) {
-    const color = colors[project.source]
-    if (tint === color && modules === project.modules) return
-    tint = color
+    if (modules === project.modules) return
     modules = project.modules
     clear(structure)
     deck(structure, tint, seed)
@@ -362,7 +362,6 @@ function district(root, labels, pos, id, index) {
     label.replaceChildren(document.createElement('i'), document.createTextNode(
       project.name.length > 23 ? project.name.slice(0, 21) + '…' : project.name))
     label.title = project.name + ' · Moduły: ' + project.modules
-    label.style.setProperty('--accent', 'var(--' + (project.source === 'claude' ? 'amber' : 'cyan') + ')')
   }
 
   const flash = glow(group, 0, 0, 0, ice, 7, 0)
@@ -376,7 +375,7 @@ function district(root, labels, pos, id, index) {
       return
     }
     pending = null
-    const color = event.kind === 'attention' ? 0xff4a39 : colors[event.source]
+    const color = event.kind === 'attention' ? 0xff4a39 : agentColors[event.source]
     beam.material.color.setHex(color)
     flash.material.color.setHex(color)
     pulse = { start: now, kind: event.kind }
@@ -502,20 +501,22 @@ export function createCity(canvas, labels) {
       focus = null
     }
     const entries = Object.entries(projects).sort((a, b) => a[1].first - b[1].first)
-    if (!entries.length) entries.push(['empty', { name: '', modules: 0, source: 'codex' }])
+    if (!entries.length) entries.push(['empty', { name: '', modules: 0 }])
     if (districts.has('empty') && entries[0][0] !== 'empty') return update(projects, events, true, active)
     for (const [id, project] of entries) {
       if (!districts.has(id)) {
-        const pos = position(districts.size)
+        const index = districts.size
+        const pos = position(index)
+        const tint = id === 'empty' ? silver : projectColors[index % projectColors.length]
         let nearest
         for (const { pos: other } of districts.values()) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
         }
         if (nearest) {
-          const packet = bridge(root, nearest, pos, colors[project.source])
+          const packet = bridge(root, nearest, pos, tint)
           routes.push({ packet, a: nearest, b: pos })
         }
-        const part = district(root, labels, pos, id, districts.size)
+        const part = district(root, labels, pos, id, index, tint)
         part.label.onclick = () => {
           focus = focus === part ? null : part
           fixedDistance = undefined

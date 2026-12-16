@@ -12,7 +12,7 @@ Lokalne dźwięki i opcjonalne miasto 3D reagujące na pracę Codexa oraz Claude
 
 ### Jak rośnie miasto
 
-Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę. Codex świeci na turkusowo, Claude Code na bursztynowo. Kolor pokazuje ostatniego agenta w projekcie. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
+Każdy katalog roboczy przekazany w polu `cwd` ma oddzielną dzielnicę. Projekty dostają stałe akcenty z palety sześciu kolorów według kolejności pierwszej aktywności. Impuls i nazwa agenta w stopce są turkusowe dla Codexa i bursztynowe dla Claude Code. Prompt, zakończone wywołanie narzędzia (w tym edycja) i koniec tury dodają po jednym module. Rozpoczęcie pracy narzędzia wysyła impuls. Prośba o zgodę zapala czerwone światło. Licznik mierzy zdarzenia, także zakończone błędem.
 
 Początkowo wokół głównej wieży przybywa budynków. Wysokość rośnie logarytmicznie, więc z czasem wiele modułów składa się na jedno piętro. Przy szybkich seriach scena łączy animacje, zachowując pełną liczbę modułów.
 

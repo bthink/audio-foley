@@ -80,7 +80,7 @@ Po wygaśnięciu błysku zostaje podświetlona konstrukcja. Nazwę projektu i os
 
 ## Colors
 
-Turkus oznacza Codex, a bursztyn oznacza Claude. Kolor kropki nad wieżą odpowiada kolorowi nazwy agenta w stopce. Światła tych agentów w scenie 3D mają osobne odcienie (`#51efff` i `#ff9751`). Miętowa kropka sygnalizuje połączenie w trybie „Na żywo”. Czerwony puls nad wieżą oznacza oczekiwanie na zgodę.
+Kropka na etykiecie nad wieżą, oświetlenie dzielnicy i prowadzący do niej most mają ten sam kolor projektu. Paleta powtarza się po sześciu dzielnicach. Turkus oznacza aktywność Codexa, a bursztyn aktywność Claude Code. Impulsy tych agentów w scenie 3D mają odcienie `#51efff` i `#ff9751`. Miętowa kropka sygnalizuje połączenie w trybie „Na żywo”. Czerwony puls nad wieżą oznacza oczekiwanie na zgodę.
 
 ## Typography
 
