@@ -443,7 +443,8 @@ export function createCity(canvas, labels) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const target = new T.Vector3()
   const destination = new T.Vector3()
-  let distance, labelOrder = []
+  let distance, fixedDistance, labelOrder = []
+  let lockNextFrame = false
   let angle, elevation, zoom, auto = false, focus, drag
   let time = 0, last = 0, dirty = true
 
@@ -452,6 +453,9 @@ export function createCity(canvas, labels) {
     elevation = .49
     zoom = 1
     focus = null
+    fixedDistance = undefined
+    lockNextFrame = false
+    distance = undefined
     dirty = true
   }
   reset()
@@ -470,6 +474,7 @@ export function createCity(canvas, labels) {
   }
   canvas.onpointermove = e => {
     if (!drag) return
+    lockFraming()
     angle = drag.angle - (e.clientX - drag.x) * .006
     elevation = T.MathUtils.clamp(drag.elevation + (e.clientY - drag.y) * .005, .17, 1.32)
     dirty = true
@@ -477,8 +482,15 @@ export function createCity(canvas, labels) {
   canvas.onlostpointercapture = () => { drag = null }
   canvas.onwheel = e => {
     e.preventDefault()
+    lockFraming()
     zoom = T.MathUtils.clamp(zoom * Math.exp(e.deltaY * .0012), .38, 2)
     dirty = true
+  }
+
+  function lockFraming() {
+    if (lockNextFrame) return
+    if (distance === undefined) lockNextFrame = true
+    else if (fixedDistance === undefined) fixedDistance = distance / zoom
   }
 
   function update(projects, events, replace, active) {
@@ -487,8 +499,7 @@ export function createCity(canvas, labels) {
       labels.replaceChildren()
       districts.clear()
       routes.length = 0
-      distance = undefined
-      reset()
+      focus = null
     }
     const entries = Object.entries(projects).sort((a, b) => a[1].first - b[1].first)
     if (!entries.length) entries.push(['empty', { name: '', modules: 0, source: 'codex' }])
@@ -507,6 +518,8 @@ export function createCity(canvas, labels) {
         const part = district(root, labels, pos, id, districts.size)
         part.label.onclick = () => {
           focus = focus === part ? null : part
+          fixedDistance = undefined
+          lockNextFrame = true
           zoom = 1
           dirty = true
         }
@@ -530,21 +543,29 @@ export function createCity(canvas, labels) {
     time += Math.min(elapsed, 100)
     dirty = false
     if (auto && !drag) angle += Math.min(elapsed, 100) * .000045
-    let extent = 0, height = 0
-    for (const d of districts.values()) {
-      if (!focus || focus === d) {
-        extent = Math.max(extent, focus ? 0 : d.pos.length())
-        height = Math.max(height, d.top())
+    const blend = lockNextFrame || !distance || reduced.matches ? 1 : 1 - Math.exp(-elapsed / 230)
+    if (fixedDistance === undefined) {
+      let extent = 0, height = 0
+      for (const d of districts.values()) {
+        if (!focus || focus === d) {
+          extent = Math.max(extent, focus ? 0 : d.pos.length())
+          height = Math.max(height, d.top())
+        }
       }
+      const radius = extent + 4.7
+      const depth = extent * (1.05 + Math.sin(elevation) * .45)
+      const view = Math.max(height + 6 + depth, (radius * 2.23) / camera.aspect)
+      const desired = view * zoom / (2 * Math.tan(camera.fov * Math.PI / 360))
+      distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
+      destination.set(focus?.pos.x ?? 0, height * .36, focus?.pos.z ?? 0)
+      target.lerp(destination, blend)
+      if (lockNextFrame) {
+        fixedDistance = distance / zoom
+        lockNextFrame = false
+      }
+    } else {
+      distance = fixedDistance * zoom
     }
-    const radius = extent + 4.7
-    const depth = extent * (1.05 + Math.sin(elevation) * .45)
-    const view = Math.max(height + 6 + depth, (radius * 2.23) / camera.aspect)
-    const desired = view * zoom / (2 * Math.tan(camera.fov * Math.PI / 360))
-    const blend = !distance || reduced.matches ? 1 : 1 - Math.exp(-elapsed / 230)
-    distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-    destination.set(focus?.pos.x ?? 0, height * .36, focus?.pos.z ?? 0)
-    target.lerp(destination, blend)
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
