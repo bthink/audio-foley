@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import { clouds, island } from './archipelago.js'
 
 const agentColors = { codex: 0x51efff, claude: 0xff9751 }
 const projectColors = [0xb69aff, 0xb9ed67, 0xff80c2, 0x7fa8ff, 0x5aedb3, 0xffdd70]
@@ -317,7 +318,7 @@ function position(i) {
   return new T.Vector3(10 * ring * Math.cos(angle), 0, -10 * ring * Math.sin(angle))
 }
 
-function district(root, labels, pos, id, index, tint) {
+function district(root, labels, pos, id, index, tint, islands) {
   const group = new T.Group()
   group.position.copy(pos)
   root.add(group)
@@ -327,6 +328,21 @@ function district(root, labels, pos, id, index, tint) {
   label.style.setProperty('--accent', '#' + tint.toString(16).padStart(6, '0'))
   labels.append(label)
   const seed = parseInt(id.slice(0, 7), 16) || (index + 1) * 7369
+  function describe(project) {
+    label.replaceChildren(document.createElement('i'), document.createTextNode(
+      project.name.length > 23 ? project.name.slice(0, 21) + '…' : project.name))
+    label.title = project.name + ' · Moduły: ' + project.modules
+  }
+  if (islands) {
+    const land = island(group, tint, seed, random(seed), agentColors)
+    return {
+      pos, label, animate: land.animate, trigger: land.trigger, top: land.top,
+      update(project) {
+        describe(project)
+        land.grow(project.modules)
+      },
+    }
+  }
   let modules, top, pulse
   const moving = new T.Group()
   const block = parts()
@@ -359,9 +375,7 @@ function district(root, labels, pos, id, index, tint) {
       moving.visible = modules > 0
       moving.position.y = top - 1.7
     }
-    label.replaceChildren(document.createElement('i'), document.createTextNode(
-      project.name.length > 23 ? project.name.slice(0, 21) + '…' : project.name))
-    label.title = project.name + ' · Moduły: ' + project.modules
+    describe(project)
   }
 
   const flash = glow(group, 0, 0, 0, ice, 7, 0)
@@ -421,12 +435,13 @@ function district(root, labels, pos, id, index, tint) {
   return { pos, label, update, trigger, animate, top: () => top }
 }
 
-export function createCity(canvas, labels) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
+export function createWorld(canvas, labels) {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
   const scene = new T.Scene()
-  scene.background = new T.Color(0x0c1e35)
+  const night = new T.Color(0x0c1e35)
   scene.fog = new T.FogExp2(0x0c2036, .021)
-  scene.add(new T.HemisphereLight(0xcfe8ff, 0x5281ae, 1.6))
+  const sky = new T.HemisphereLight(0xcfe8ff, 0x5281ae, 1.6)
+  scene.add(sky)
   const sun = new T.DirectionalLight(0xffe6ce, 2.25)
   sun.position.set(-4, 7, 3)
   scene.add(sun)
@@ -436,7 +451,23 @@ export function createCity(canvas, labels) {
   const camera = new T.PerspectiveCamera(33, 1, .2, 1500)
   const root = new T.Group()
   scene.add(root)
-  const traffic = foundation(scene)
+  const environment = new T.Group()
+  scene.add(environment)
+  let traffic, islands
+  function setIslands(value) {
+    if (islands === value) return false
+    islands = value
+    clear(environment)
+    scene.background = islands ? null : night
+    scene.fog.color.setHex(islands ? 0xfff0df : 0x0c2036)
+    sky.color.setHex(islands ? 0xfffaff : 0xcfe8ff)
+    sky.groundColor.setHex(islands ? 0xc8a4c7 : 0x5281ae)
+    sky.intensity = islands ? 1.95 : 1.6
+    rim.intensity = islands ? .72 : 2.7
+    traffic = islands ? clouds(environment, random(732)) : foundation(environment)
+    reset()
+    return true
+  }
   const districts = new Map()
   const routes = []
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -449,7 +480,7 @@ export function createCity(canvas, labels) {
 
   function reset() {
     angle = azimuth
-    elevation = .49
+    elevation = islands ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -457,7 +488,6 @@ export function createCity(canvas, labels) {
     distance = undefined
     dirty = true
   }
-  reset()
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
@@ -512,11 +542,11 @@ export function createCity(canvas, labels) {
         for (const { pos: other } of districts.values()) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
         }
-        if (nearest) {
+        if (nearest && !islands) {
           const packet = bridge(root, nearest, pos, tint)
           routes.push({ packet, a: nearest, b: pos })
         }
-        const part = district(root, labels, pos, id, index, tint)
+        const part = district(root, labels, pos, id, index, tint, islands)
         part.label.onclick = () => {
           focus = focus === part ? null : part
           fixedDistance = undefined
@@ -555,10 +585,10 @@ export function createCity(canvas, labels) {
       }
       const radius = extent + 4.7
       const depth = extent * (1.05 + Math.sin(elevation) * .45)
-      const view = Math.max(height + 6 + depth, (radius * 2.23) / camera.aspect)
+      const view = Math.max(height + (islands ? 10 : 6) + depth, (radius * 2.23) / camera.aspect)
       const desired = view * zoom / (2 * Math.tan(camera.fov * Math.PI / 360))
       distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-      destination.set(focus?.pos.x ?? 0, height * .36, focus?.pos.z ?? 0)
+      destination.set(focus?.pos.x ?? 0, islands ? height * .18 : height * .36, focus?.pos.z ?? 0)
       target.lerp(destination, blend)
       if (lockNextFrame) {
         fixedDistance = distance / zoom
@@ -570,10 +600,10 @@ export function createCity(canvas, labels) {
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    scene.fog.density = .75 / (distance + 12)
+    scene.fog.density = (islands ? .39 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
-      d.animate(time)
+      d.animate(time, reduced.matches)
       const point = vector.copy(d.pos)
       point.y = d.top()
       point.project(camera)
@@ -584,7 +614,7 @@ export function createCity(canvas, labels) {
       const x = T.MathUtils.clamp(projectedX, w / 2 + 5, innerWidth - w / 2 - 5)
       const hidden = id === 'empty' || (focus && focus !== d) || point.z > 1 || y < 74 || y > innerHeight - 106 ||
         projectedX < 0 || projectedX > innerWidth ||
-        bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < 39)
+        bounds.some(b => Math.abs(x - b.x) < (w + b.w) / 2 && Math.abs(y - b.y) < (islands ? 30 : 39))
       if (d.label.hidden !== Boolean(hidden)) d.label.hidden = Boolean(hidden)
       if (!hidden) {
         d.label.style.transform = 'translate(' + x + 'px,' + y + 'px) translateX(-50%)'
@@ -595,9 +625,9 @@ export function createCity(canvas, labels) {
       packet.position.lerpVectors(a, b, (time / 3000 + i * .24) % 1)
       packet.position.y = 1.4
     })
-    traffic(time)
+    traffic(islands && reduced.matches ? 0 : time)
     renderer.render(scene, camera)
   }
   renderer.setAnimationLoop(draw)
-  return { update, reset, rotate(value) { auto = value } }
+  return { update, reset, setIslands, rotate(value) { auto = value } }
 }

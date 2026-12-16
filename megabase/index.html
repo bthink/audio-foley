@@ -9,7 +9,7 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <canvas aria-label="Miasto projektów 3D. Przeciągnij, aby obrócić widok. Przewiń, aby zmienić zbliżenie."></canvas>
+  <canvas aria-label="Scena projektów 3D. Przeciągnij, aby obrócić widok. Przewiń, aby zmienić zbliżenie."></canvas>
   <div id="labels"></div>
   <header>
     <h1><svg viewBox="0 0 32 34" fill="currentColor" aria-hidden="true">
@@ -17,8 +17,12 @@
       <path d="m1 13 15 8 15-8v5l-15 8-15-8Z" opacity=".8"/>
       <path d="m1 22 15 8 15-8v4l-15 8-15-8Z" opacity=".55"/>
     </svg>AI Megabase</h1>
-    <nav aria-label="Widok miasta">
-      <div class="switch">
+    <nav aria-label="Ustawienia widoku">
+      <div class="switch" role="group" aria-label="Świat">
+        <button id="city" aria-pressed="true">Miasto</button>
+        <button id="islands" aria-pressed="false" title="Archipelago">Wyspy</button>
+      </div>
+      <div class="switch" role="group" aria-label="Dane">
         <button id="live" aria-pressed="true"><i></i>Na żywo</button>
         <button id="demo" aria-pressed="false">Demo</button>
       </div>

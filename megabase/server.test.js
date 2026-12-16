@@ -21,6 +21,12 @@ test('loopback stream reads initial state, observes updates and rejects foreign 
   const base = 'http://127.0.0.1:' + server.address().port
   assert.equal((await fetch(base + '/config.json')).status, 404)
   assert.equal((await fetch(base + '/events', { headers: { Origin: 'https://other.invalid' } })).status, 403)
+  for (const asset of ['/app.js', '/city.js', '/archipelago.js']) {
+    const script = await fetch(base + asset)
+    assert.equal(script.status, 200, asset)
+    assert.equal(script.headers.get('content-type'), 'text/javascript')
+    await script.text()
+  }
   const response = await fetch(base + '/events')
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   const next = async () => JSON.parse((await reader.read()).value.slice(6))

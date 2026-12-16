@@ -86,9 +86,7 @@ header, footer, #labels { transition: opacity .25s }
 @media (max-width: 620px) {
   h1 { font-size: 16px; gap: 6px }
   h1 svg { width: 19px }
-  nav { gap: 6px }
   #full { width: 40px; height: 40px }
-  .switch button { padding: 0 8px; font-size: 12px; height: 34px; gap: 4px }
   #project { font-size: 16px }
   #info, .label { font-size: 12px }
   footer { align-items: end }
@@ -98,3 +96,19 @@ header, footer, #labels { transition: opacity .25s }
 .label { pointer-events: auto; height: auto; display: block }
 .label:hover { color: white; background: #20455a }
 .label[hidden] { display: none }
+.islands canvas { background: linear-gradient(#68b9df, #bce7ed 48%, #ffe1c1 92%) }
+.islands::after { background: linear-gradient(#12305585, transparent 19%, transparent 76%, #17273ad9) }
+.islands h1 svg { color: #fff3cc }
+.islands #info { color: white; text-shadow: 0 1px 5px #061423 }
+.islands #info b { background: #102139dd; border-radius: 4px; padding: 1px 4px }
+@media (max-width: 720px) {
+  nav { gap: 6px }
+  .switch button { padding: 0 8px; font-size: 12px; height: 34px; gap: 4px }
+}
+@media (max-width: 510px) {
+  h1 { display: none }
+  nav { width: 100%; justify-content: center }
+}
+@media (max-width: 355px) {
+  .switch button { padding: 0 5px }
+}
