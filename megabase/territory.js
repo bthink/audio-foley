@@ -1,8 +1,19 @@
 const tau = Math.PI * 2
 
+// First structure at 12 modules, then three additions per doubling.
+export function constructionCount(modules, limit) {
+  if (modules < 12) return 0
+  return Math.min(limit, 1 + Math.floor(3 * Math.log2(modules / 12)))
+}
+
+// Each settlement receives a workshop and a watchtower before the next site opens.
+export function settlementStages(modules) {
+  if (modules < 240) return [25, 40, 55, 75, 95, 120, 150, 180, 210].filter(n => modules >= n).length
+  return 10 + Math.floor(12 * Math.log2(modules / 240))
+}
+
 export function settlementCount(modules) {
-  if (modules < 240) return [25, 75, 150].filter(n => modules >= n).length
-  return 4 + Math.floor(4 * Math.log2(modules / 240))
+  return Math.ceil(settlementStages(modules) / 3)
 }
 
 // Six sites around the original meadow, then wider rings of satellite islands.

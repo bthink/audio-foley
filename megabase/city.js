@@ -1,3 +1,4 @@
+import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
 import { town, sea } from './towns.js'
 import { space, station } from './orbit.js'
@@ -258,8 +259,36 @@ function tower(parts, x, z, size, height, tint, seed, main) {
   light(x, top + mast, z, .092, .15, .092, main ? ice : 0xff6653)
 }
 
+// Four corner towers support each new ring of elevated walkways.
+function perimeter({ box, light }, modules, tint) {
+  const count = constructionCount(modules, 40)
+  const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]]
+  for (let i = 0; i < count; i++) {
+    const tier = Math.floor(i / 8)
+    const base = 2.57 + tier * 1.38
+    const side = i % 4
+    const [sx, sz] = corners[side]
+    const x = sx * 2.59, z = sz * 2.59
+    if (i % 8 < 4) {
+      box(x, base + .69, z, .74, 1.38, .74, steel)
+      for (const y of [.29, .67, 1.05]) {
+        box(x, base + y, z, .78, .23, .78, ink)
+        light(x, base + y, z, .8, .075, .8, tier % 2 ? ice : tint)
+      }
+      box(x, base + 1.32, z, .88, .12, .88, silver)
+    } else {
+      const px = side % 2 ? x : 0, pz = side % 2 ? 0 : z
+      const angle = side % 2 * Math.PI / 2
+      box(px, base + 1.13, pz, 4.46, .21, .46, dark, angle)
+      light(px, base + 1.19, pz, 4.46, .055, .49, tint, angle)
+      box(px, base + 1.27, pz, 4.46, .08, .42, silver, angle)
+    }
+  }
+}
+
 function skyline(group, tint, modules, seed) {
   const body = parts()
+  perimeter(body, modules, tint)
   const height = 3.35 + Math.log2(1 + modules / 4) * .81
   tower(body, 0, 0, 2.44, height, tint, seed, true)
   const rnd = random(seed)
@@ -413,7 +442,10 @@ function district(root, labels, pos, id, index, tint, mode) {
 
   const flash = glow(group, 0, 0, 0, ice, 7, 0)
   const beam = glow(group, 0, 0, 0, ice, 3, 0)
-  let pending
+  const ripple = new T.InstancedMesh(cube, lamp, 48)
+  ripple.visible = ripple.frustumCulled = false
+  group.add(ripple)
+  let impact = -Infinity, pending
   function trigger(event, now) {
     // Short bursts can contain the next pre-tool hook before impact.
     // Preserve the landing, then show the newest event without building a backlog.
@@ -425,9 +457,18 @@ function district(root, labels, pos, id, index, tint, mode) {
     const color = event.kind === 'attention' ? 0xff4a39 : agentColors[event.source]
     beam.material.color.setHex(color)
     flash.material.color.setHex(color)
-    pulse = { start: now, kind: event.kind }
+    if (event.kind === 'attention') impact = -Infinity
+    pulse = { start: now, kind: event.kind, color }
   }
-  function animate(now) {
+  function animate(now, reduced) {
+    if (reduced) {
+      pulse = pending = null
+      impact = -Infinity
+      moving.position.y = top - 1.7
+      moving.rotation.y = flash.material.opacity = beam.material.opacity = 0
+      spark.visible = ripple.visible = false
+      return
+    }
     if (!pulse) return
     if (pending && now - pulse.start >= 950) trigger(pending, now)
     const age = (now - pulse.start) / 1000
@@ -447,6 +488,25 @@ function district(root, labels, pos, id, index, tint, mode) {
     flash.scale.setScalar(kind === 'complete' ? 14 : 9)
     flash.material.opacity = build ? (after < 0 ? 0 : 1.3 * Math.exp(-after * 4))
       : Math.max(0, 1 - age / 2) * (kind === 'attention' ? 1 + Math.cos(age * 11) : .45)
+    if (build && after >= 0 && impact < pulse.start) {
+      impact = pulse.start + land * 1000
+      const color = new T.Color(pulse.color)
+      for (let i = 0; i < ripple.count; i++) ripple.setColorAt(i, color)
+      ripple.instanceColor.needsUpdate = true
+    }
+    const progress = (now - impact) / 900
+    ripple.visible = progress < 1
+    if (ripple.visible) {
+      const radius = 1.55 + 2.6 * progress
+      const size = .12 * (1 - progress)
+      for (let i = 0; i < ripple.count; i++) {
+        const a = tau * i / ripple.count
+        matrix.makeRotationY(-a).scale(vector.set(size, size, radius * .1))
+        matrix.setPosition(radius * Math.cos(a), y - progress ** 2 * (y - .55), radius * Math.sin(a))
+        ripple.setMatrixAt(i, matrix)
+      }
+      ripple.instanceMatrix.needsUpdate = true
+    }
     spark.visible = build && after >= 0 && after < .83
     if (spark.visible) {
       for (let i = 0; i < spark.count; i++) {

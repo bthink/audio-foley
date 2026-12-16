@@ -1,3 +1,4 @@
+import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
 
 const tau = 2 * Math.PI
@@ -222,9 +223,46 @@ function growTree(group, stage, seed, tint, random, glow) {
   return { roots, branches, spine, reach, height, top: height + crownSize * 1.31 }
 }
 
+function village(group, count, seed, tint) {
+  const { plant, limb, finish } = nursery(group)
+  const timber = 0x865039
+  const site = i => radial(seed % 12 * tau / 12 + i * tau / 12, 3.92, 1.18 + (i % 3) * .27)
+  for (let i = 0; i * 3 < count; i++) {
+    const center = site(i)
+    const at = (x, y, z) => center.clone().add(point(x, y, z))
+    for (const x of [-.32, .32]) {
+      for (const z of [-.32, .32]) {
+        limb(at(x, -center.y - .1, z), at(x, 0, z), .079, timber)
+      }
+    }
+    plant(wood, timber, center, .79, .19, .79)
+    if (i) {
+      const previous = site(i - 1)
+      for (let j = 0; j < 5; j++) {
+        const p = previous.clone().lerp(center, .32 + j * .09)
+        p.y -= .06
+        plant(wood, 0xb47c49, p, .26, .12, .26)
+      }
+    }
+    if (count < i * 3 + 2) continue
+    plant(wood, 0xd59859, at(0, .54, 0), .54, .93, .54)
+    plant(fir, i % 2 ? 0x288778 : 0xb94346, at(0, 1.41, 0), .72, .95, .72)
+    for (let k = 0; k < 6; k++) {
+      const window = at(0, .59, 0).add(radial(k * tau / 6, .44, 0))
+      plant(moss, 0xffdf83, window, .115, .18, .115, up, luminous)
+    }
+    if (count < i * 3 + 3) continue
+    limb(at(0, 1.76, 0), at(0, 2.28, 0), .044, timber)
+    plant(leaf, tint, at(0, 2.32, 0), .17, .32, .17, up, luminous)
+  }
+  finish()
+}
+
 export function tree(parent, tint, seed, agents, random, glow, clear) {
   const growth = new T.Group()
-  parent.add(growth)
+  const settlement = new T.Group()
+  parent.add(growth, settlement)
+  let built = 0
   const flies = new T.InstancedMesh(moss, luminous, 24)
   const motes = new T.InstancedMesh(leaf, luminous, 48)
   flies.frustumCulled = motes.frustumCulled = false
@@ -232,9 +270,16 @@ export function tree(parent, tint, seed, agents, random, glow, clear) {
   const lights = Array.from({ length: 8 }, () => glow(parent, 0, 0, 0, 0xe7ff72, 1.7, .92))
   const wave = Array.from({ length: 4 }, () => glow(parent, 0, 0, 0, tint, 4, 1))
   const matrix = new T.Matrix4(), pos = new T.Vector3()
+  let swirl = -Infinity
   let stage, form, paths, warning, start = -Infinity, pending
 
   function grow(modules) {
+    const count = constructionCount(modules, 36)
+    if (count !== built) {
+      clear(settlement)
+      village(settlement, count, seed, tint)
+      built = count
+    }
     const next = Math.floor(3 * Math.log2(1 + modules / 5))
     if (stage === next) return
     stage = next
@@ -258,13 +303,14 @@ export function tree(parent, tint, seed, agents, random, glow, clear) {
     flies.instanceColor.needsUpdate = true
     for (const sprite of lights) sprite.material.color.copy(color)
     if (value) {
-      start = -Infinity
+      swirl = start = -Infinity
       pending = null
     }
   }
   setWarning(false)
   function trigger(event, now) {
     if (warning || event.kind === 'attention') return
+    if (event.kind !== 'tool-pre' && now - swirl >= 2200) swirl = now
     if (now - start < 1250) {
       pending = event
       return
@@ -278,17 +324,20 @@ export function tree(parent, tint, seed, agents, random, glow, clear) {
   }
   function animate(now, reduced) {
     const t = reduced ? 0 : now * .001
+    const phase = reduced ? 0 : T.MathUtils.clamp((now - swirl) / 2200, 0, 1)
+    const lift = Math.sin(Math.PI * phase)
+    const turn = tau * phase * phase * (3 - 2 * phase)
     for (let i = 0; i < flies.count; i++) {
-      const a = i * 2.4 + seed + t * (i % 2 ? .24 : -.18)
+      const a = i * 2.4 + seed + turn + t * (i % 2 ? .24 : -.18)
       const r = form.reach + .49 + .54 * Math.sin(i + t)
       const y = .59 + (i % 8) * form.height * .11 + .32 * Math.sin(i * 5 + t * 1.51)
-      pos.set(r * Math.cos(a), y, r * Math.sin(a))
+      pos.set(r * Math.cos(a), y + lift * (form.height - y) * .68, r * Math.sin(a))
       const pulse = .68 + .32 * Math.cos(t * 3 + i)
-      const s = (warning ? .123 : .061) * pulse
+      const s = (warning ? .123 : .061 + .071 * lift) * pulse
       flies.setMatrixAt(i, matrix.makeScale(s, s, s).setPosition(pos))
       if (i < lights.length) {
         lights[i].position.copy(pos)
-        lights[i].scale.setScalar(warning ? 3.8 : 1.76)
+        lights[i].scale.setScalar(warning ? 3.8 : 1.76 + lift * 1.9)
         lights[i].material.opacity = pulse * (warning ? 2 : 1)
       }
     }
