@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js'
 import { town, sea } from './towns.js'
+import { space, station } from './orbit.js'
 import { grove, tree } from './forest.js'
 import { clouds, island } from './archipelago.js'
 
@@ -337,16 +338,18 @@ function district(root, labels, pos, id, index, tint, mode) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   let modules, top, pulse
-  if (mode === 'forest') {
-    const plant = tree(group, tint, seed, agentColors, random, glow, clear)
+  if (mode === 'forest' || mode === 'orbit') {
+    const model = mode === 'orbit'
+      ? station(group, tint, seed, agentColors, parts, glow, clear)
+      : tree(group, tint, seed, agentColors, random, glow, clear)
     return {
-      pos, label, animate: plant.animate, trigger: plant.trigger, top: plant.top,
+      pos, label, animate: model.animate, trigger: model.trigger, top: model.top,
       update(project, now, latest) {
-        if (latest) plant.setWarning(latest.kind === 'attention')
+        if (latest) model.setWarning(latest.kind === 'attention')
         if (modules === project.modules) return
         modules = project.modules
         describe(project)
-        plant.grow(modules)
+        model.grow(modules)
       },
     }
   }
@@ -508,7 +511,8 @@ export function createWorld(canvas, labels) {
     sky.groundColor.setHex(daylight ? 0xc8a4c7 : woodland ? 0x529e9d : 0x5281ae)
     sky.intensity = daylight ? 1.95 : woodland ? 1.45 : 1.6
     rim.intensity = daylight ? .72 : 2.7
-    traffic = woodland ? grove(environment, random(732), glow)
+    traffic = mode === 'orbit' ? space(environment, random(732), parts, glow)
+      : woodland ? grove(environment, random(732), glow)
       : towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
     reset()
     return true
@@ -525,7 +529,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = mode === 'forest' ? Math.PI / 4 : azimuth
-    elevation = mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
+    elevation = mode === 'orbit' ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -599,7 +603,7 @@ export function createWorld(canvas, labels) {
       zoom = 1
     }
     const latest = new Map()
-    if (mode === 'forest') {
+    if (mode === 'forest' || mode === 'orbit') {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
@@ -680,7 +684,7 @@ export function createWorld(canvas, labels) {
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    scene.fog.density = (mode === 'towns' ? .25 : daylight ? .39 : mode === 'forest' ? .36 : .75) / (distance + 12)
+    scene.fog.density = mode === 'orbit' ? 0 : (mode === 'towns' ? .25 : daylight ? .39 : mode === 'forest' ? .36 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
       if (mode === 'towns') {
@@ -712,7 +716,7 @@ export function createWorld(canvas, labels) {
       packet.position.lerpVectors(a, b, (time / 3000 + i * .24) % 1)
       packet.position.y = 1.4
     })
-    traffic(reduced.matches ? 0 : time, districts.size)
+    traffic(reduced.matches ? 0 : time, districts.size, camera, districts)
     renderer.render(scene, camera)
   }
   renderer.setAnimationLoop(draw)

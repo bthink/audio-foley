@@ -2,7 +2,7 @@ import { panorama, projectPanel } from './projects.js'
 import { createWorld } from './city.js'
 
 const el = id => document.getElementById(id)
-const worlds = ['city', 'islands', 'towns', 'forest']
+const worlds = ['city', 'islands', 'towns', 'forest', 'orbit']
 const descriptions = {
   start: 'Nowy prompt', 'tool-pre': 'Uruchomienie narzędzia', 'tool-post': 'Użycie narzędzia',
   build: 'Zmiana pliku', attention: 'Czeka na zgodę', complete: 'Koniec tury',
@@ -183,14 +183,14 @@ function start() {
     el('full').setAttribute('aria-label', title)
     el('full').title = title + ' (F)'
   }
-  el('orbit').onclick = () => {
-    const rotate = el('orbit').getAttribute('aria-pressed') !== 'true'
-    el('orbit').setAttribute('aria-pressed', rotate)
+  el('rotate').onclick = () => {
+    const rotate = el('rotate').getAttribute('aria-pressed') !== 'true'
+    el('rotate').setAttribute('aria-pressed', rotate)
     world.rotate(rotate)
   }
   el('reset').onclick = () => {
     world.rotate(false)
-    el('orbit').setAttribute('aria-pressed', 'false')
+    el('rotate').setAttribute('aria-pressed', 'false')
     world.reset()
   }
   el('hide').onclick = () => document.body.classList.toggle('clean')
@@ -198,7 +198,7 @@ function start() {
   document.onkeydown = e => {
     if (panel.dialog.open) return
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
-    const action = { p: 'manage', h: 'hide', f: 'full', r: 'orbit', 0: 'reset' }[e.key.toLowerCase()]
+    const action = { p: 'manage', h: 'hide', f: 'full', r: 'rotate', 0: 'reset' }[e.key.toLowerCase()]
     if (action) el(action).click()
     if (e.key === 'Escape') document.body.classList.remove('clean')
   }

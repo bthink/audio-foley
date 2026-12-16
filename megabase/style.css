@@ -56,7 +56,7 @@ button svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.65; 
 button[aria-pressed=true] { color: white; background: #20394c }
 i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #8293a5 }
 .online #live[aria-pressed=true] i { background: #65ffc8 }
-#orbit[aria-pressed=true] { color: var(--cyan) }
+#rotate[aria-pressed=true] { color: var(--cyan) }
 button:hover, #full:hover { background: #29455e; color: white }
 button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px }
 #info { min-width: 0; font-size: 15px; color: #c4d6e5 }
@@ -105,7 +105,7 @@ header, footer, #labels { transition: opacity .25s }
   nav { gap: 6px }
   .switch button { padding: 0 8px; font-size: 12px; height: 34px; gap: 4px }
 }
-@media (max-width: 720px) {
+@media (max-width: 795px) {
   h1 { display: none }
   nav { width: 100%; justify-content: center }
 }
@@ -116,13 +116,13 @@ header, footer, #labels { transition: opacity .25s }
 .towns::after { background: linear-gradient(#15546a66, transparent 20%, transparent 76%, #12374bbd) }
 .towns #info { color: white }
 .towns .label { border-radius: 14px; background: #193e50eb }
-@media (max-width: 470px) {
+@media (max-width: 530px) {
   nav { flex-wrap: wrap }
   nav .switch:first-child { flex-basis: 100%; justify-content: center }
   nav .switch:first-child button { flex: 1 }
 }
 
-.forest h1 svg, .forest #orbit[aria-pressed=true] { color: #98ffda }
+.forest h1 svg, .forest #rotate[aria-pressed=true] { color: #98ffda }
 .forest :is(.switch, .tools, #full, .label) { background: #071e23ed; border-color: #31665d }
 .forest button[aria-pressed=true], .forest button:hover { background: #21574d; color: #d4fff0 }
 
