@@ -6,6 +6,8 @@ import { execFile } from 'node:child_process'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
 const host = '127.0.0.1'
+const port = 47831
+const launchProbe = '/megabase/launch'
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
@@ -55,6 +57,13 @@ export function cityServer(directory, { autoClose = false, config = new URL('../
       return res.writeHead(403).end()
     }
     const route = req.url.split('?')[0]
+    if (req.method === 'HEAD' && route === launchProbe) {
+      if (!clients.size) {
+        clearTimeout(timer)
+        scheduleStop(90000)
+      }
+      return res.writeHead(204, { 'X-AI-Megabase': '1' }).end()
+    }
     if (req.method !== 'GET') {
       const match = route.match(/^\/projects\/(center|archive|restore)\/(largest|chronological|[a-f0-9]{16})$/)
       if (req.method !== 'POST' || req.headers.origin !== origin || !match) return res.writeHead(403).end()
@@ -105,12 +114,29 @@ export function cityServer(directory, { autoClose = false, config = new URL('../
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const launch = process.argv.includes('--open')
-  const server = cityServer(join(homedir(), '.audio-foley/megabase'), launch)
-  server.listen(launch ? 0 : 47831, host, () => {
-    const url = 'http://' + host + ':' + server.address().port
-    console.log('AI Megabase   ' + url + '\nCtrl+C kończy podgląd.')
-    if (launch) execFile('/usr/bin/open', [url], err => {
+  const url = 'http://' + host + ':' + port
+  const server = cityServer(join(homedir(), '.audio-foley/megabase'), { autoClose: launch })
+  const openBrowser = () => {
+    execFile('/usr/bin/open', [url], err => {
       if (err) console.error('Otwórz powyższy adres w przeglądarce.')
     })
+  }
+  server.on('error', async error => {
+    if (launch && error.code === 'EADDRINUSE') {
+      const response = await fetch(url + launchProbe, {
+        method: 'HEAD', signal: AbortSignal.timeout(2000), redirect: 'manual',
+      }).catch(() => null)
+      if (response?.status === 204 && response.headers.get('X-AI-Megabase') === '1') {
+        console.log('AI Megabase już działa pod adresem ' + url)
+        openBrowser()
+        return
+      }
+    }
+    console.error('Nie można uruchomić AI Megabase pod adresem ' + url + ' (' + error.code + ').')
+    process.exitCode = 1
+  })
+  server.listen(port, host, () => {
+    console.log('AI Megabase   ' + url + '\nCtrl+C kończy podgląd.')
+    if (launch) openBrowser()
   })
 }
