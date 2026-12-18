@@ -12,6 +12,7 @@ const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
   ['/railway.js', 'railway.js'], ['/cave.js', 'cave.js'],
+  ['/kingdoms.js', 'kingdoms.js'],
   ['/towns.js', 'towns.js'], ['/orbit.js', 'orbit.js'],
   ['/forest.js', 'forest.js'], ['/projects.js', 'projects.js'],
   ['/archipelago.js', 'archipelago.js'], ['/territory.js', 'territory.js'],

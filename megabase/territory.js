@@ -58,3 +58,10 @@ export function trainLengths(modules) {
     freight: modules < 100 ? 0 : Math.min(6, 2 + Math.floor(Math.log2(modules / 100))),
   }
 }
+
+// Continuous construction: the first few deliveries build quickly, then
+// increasingly large projects share the same logarithmic growth curve.
+export function settlement(modules) {
+  const work = 4 * Math.log2(1 + Math.max(0, modules) / 10)
+  return { finished: Math.floor(work), progress: work % 1 }
+}
