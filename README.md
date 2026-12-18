@@ -13,6 +13,8 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 
 ### Królestwa (Kingdoms)
 
+[Plan nowej wersji 2D i wzorzec graficzny](docs/kingdoms/README.md). Poniższy opis dotyczy obecnego demo Three.js.
+
 W [demo Królestw](http://127.0.0.1:47831/?world=kingdoms#demo) kliknij nazwę projektu, żeby przyjrzeć się budowie. Każdy moduł przesuwa rusztowanie. Po ukończeniu domu lub piętra ekipa przechodzi na kolejną działkę. Wraz z zabudową rosną też zamek i fortyfikacje. Stan budowy wynika z dotychczasowego licznika, więc po zmianie świata lub ponownym uruchomieniu projektu zachowujesz postęp.
 
 Prompt wysyła posłańca, uruchomienie narzędzia rozświetla drogę, a zakończenie wywołania przyspiesza dostawę drewna. Przy edycji pliku spod młotka lecą iskry. Koniec tury sygnalizuje powrót posłańca i rozbłysk nad osadą. Czerwony wykrzyknik oznacza oczekiwanie na zgodę.
