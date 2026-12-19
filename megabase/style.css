@@ -177,3 +177,16 @@ dialog :disabled { opacity: .6; cursor: wait }
 .kingdoms button[aria-pressed=true], .kingdoms button:hover { background: #985028; color: #fff6cf }
 .kingdoms h1 svg { color: #ffd075 }
 .kingdoms #info { color: white }
+canvas[hidden], #rotate[hidden] { display: none }
+#kingdoms-scene { width: 100vw; height: 100vh; background: #193627 }
+.kingdoms::after { background: linear-gradient(#0b190ba1, transparent 17%, transparent 82%, #0c1408c4) }
+.kingdoms.clean::after { background: none }
+.kingdoms #info, .kingdoms h1 { text-shadow: 0 1px 3px #000, 0 2px 9px #000 }
+.kingdoms #labels .label[data-alert] { color: white; border-color: #ffb7a4; background: #851e14 }
+@media (max-width: 700px) {
+  nav .switch:first-child { display: grid; grid-template-columns: repeat(4, 1fr) }
+  nav .switch:first-child button { min-width: 0; padding: 0 2px }
+}
+@media (max-width: 350px) {
+  nav .switch:first-child button { font-size: 11px }
+}

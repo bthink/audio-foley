@@ -1,4 +1,3 @@
-import { kingdom, continent, caravan } from './kingdoms.js'
 import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
 import { cavern, formation } from './cave.js'
@@ -370,12 +369,11 @@ function district(root, labels, pos, id, index, tint, mode) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   let modules, top, pulse
-  if (['forest', 'orbit', 'railway', 'cave', 'kingdoms'].includes(mode)) {
+  if (['forest', 'orbit', 'railway', 'cave'].includes(mode)) {
     const model = mode === 'orbit'
       ? station(group, tint, seed, agentColors, parts, glow, clear)
       : mode === 'railway' ? depot(group, tint, seed, agentColors, parts, glow, random)
       : mode === 'cave' ? formation(group, tint, random(seed), agentColors, glow)
-      : mode === 'kingdoms' ? kingdom(group, tint, seed, agentColors, random, clear)
       : tree(group, tint, seed, agentColors, random, glow, clear)
     return {
       pos, label, animate: model.animate, trigger: model.trigger, top: model.top,
@@ -561,12 +559,11 @@ export function createWorld(canvas, labels) {
     mode = value
     const woodland = mode === 'forest'
     const railway = mode === 'railway'
-    const kingdoms = mode === 'kingdoms'
-    daylight = kingdoms || railway || mode === 'towns' || mode === 'islands'
-    camera = woodland || kingdoms ? isometric : perspective
+    daylight = railway || mode === 'towns' || mode === 'islands'
+    camera = woodland ? isometric : perspective
     sun.intensity = woodland ? 2.65 : 2.25
     const towns = mode === 'towns'
-    renderer.shadowMap.enabled = sun.castShadow = towns || railway || kingdoms
+    renderer.shadowMap.enabled = sun.castShadow = towns || railway
     sun.shadow.mapSize.set(2048, 2048)
     Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 95 })
     sun.shadow.camera.updateProjectionMatrix()
@@ -581,7 +578,6 @@ export function createWorld(canvas, labels) {
     rim.intensity = daylight ? .72 : 2.7
     traffic = mode === 'orbit' ? space(environment, random(732), parts, glow)
       : mode === 'cave' ? cavern(environment, random(732))
-      : kingdoms ? continent(environment, sun, sky)
       : railway ? countryside(environment, random(732), parts)
       : woodland ? grove(environment, random(732), glow)
       : towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
@@ -600,7 +596,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = mode === 'forest' ? Math.PI / 4 : azimuth
-    elevation = ['railway', 'kingdoms'].includes(mode) ? .74 : ['orbit', 'cave'].includes(mode) ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
+    elevation = mode === 'railway' ? .74 : ['orbit', 'cave'].includes(mode) ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -674,7 +670,7 @@ export function createWorld(canvas, labels) {
       zoom = 1
     }
     const latest = new Map()
-    if (['forest', 'orbit', 'railway', 'cave', 'kingdoms'].includes(mode)) {
+    if (['forest', 'orbit', 'railway', 'cave'].includes(mode)) {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
@@ -689,7 +685,6 @@ export function createWorld(canvas, labels) {
           if (!nearest || pos.distanceTo(other) < pos.distanceTo(nearest)) nearest = other
         }
         if (nearest && mode === 'railway') junction(root, nearest, pos, parts)
-        if (nearest && mode === 'kingdoms') routes.push({ travel: caravan(root, nearest, pos, tint) })
         if (nearest && mode === 'city') {
           const packet = bridge(root, nearest, pos, tint)
           routes.push({ packet, a: nearest, b: pos })
@@ -734,11 +729,11 @@ export function createWorld(canvas, labels) {
         }
       }
       const depth = (mode === 'islands' ? radius - 4.9 : extent) * (1.05 + Math.sin(elevation) * .45)
-      const margin = ['railway', 'kingdoms'].includes(mode) ? 7.6 + extent * .38 : mode === 'forest' ? 5 + height * .13 : mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
+      const margin = mode === 'railway' ? 7.6 + extent * .38 : mode === 'forest' ? 5 + height * .13 : mode === 'islands' ? 10 : mode === 'towns' && focus ? 5 : 6
       const view = Math.max(height + margin + depth, (radius * 2.23) / perspective.aspect)
       const desired = view * zoom / span
       distance = T.MathUtils.lerp(distance ?? desired, desired, blend)
-      destination.set(focus?.pos.x ?? 0, height * (['railway', 'kingdoms'].includes(mode) ? .08 : mode === 'islands' ? .18 : mode === 'city' ? .36 : .43), focus?.pos.z ?? 0)
+      destination.set(focus?.pos.x ?? 0, height * (mode === 'railway' ? .08 : mode === 'islands' ? .18 : mode === 'city' ? .36 : .43), focus?.pos.z ?? 0)
       target.lerp(destination, blend)
       if (lockNextFrame) {
         fixedDistance = distance / zoom
@@ -785,14 +780,17 @@ export function createWorld(canvas, labels) {
         bounds.push({ x, y, w })
       }
     }
-    routes.forEach(({ packet, a, b, travel }, i) => {
-      if (travel) return travel(reduced.matches ? 0 : time, i)
+    routes.forEach(({ packet, a, b }, i) => {
       packet.position.lerpVectors(a, b, (time / 3000 + i * .24) % 1)
       packet.position.y = 1.4
     })
     traffic(reduced.matches ? 0 : time, districts.size, camera, districts)
     renderer.render(scene, camera)
   }
-  renderer.setAnimationLoop(draw)
-  return { update, reset, setWorld, rotate(value) { auto = value } }
+  function setActive(active) {
+    drag = null
+    last = performance.now()
+    renderer.setAnimationLoop(active ? draw : null)
+  }
+  return { update, reset, setWorld, setActive, rotate(value) { auto = value } }
 }

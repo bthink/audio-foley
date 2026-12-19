@@ -1,4 +1,5 @@
 import { panorama, projectPanel } from './projects.js'
+import { createKingdoms } from './kingdoms/index.js'
 import { createWorld } from './city.js'
 
 const el = id => document.getElementById(id)
@@ -42,7 +43,7 @@ function savedWorld() {
 }
 
 function start() {
-  const world = createWorld(document.querySelector('canvas'), el('labels'))
+  let world, city, valley, selected
   let live = { seq: 0, recent: [], projects: {} }
   let demo, interval, status = 'Łączenie…'
   const stream = new EventSource('/events')
@@ -80,7 +81,7 @@ function start() {
     order = entries.map(item => item.id)
     const recent = state.recent.filter(e => state.projects[e.project] && !state.projects[e.project].archived)
     const event = recent.at(-1)
-    world.update(entries, events, replace, recent)
+    world?.update(entries, events, replace, recent)
     panel.render(state, Boolean(demo), order)
     if ((!demo && status) || !event) {
       el('project').textContent = ''
@@ -99,15 +100,45 @@ function start() {
       clock.format(event.at) + ' · Moduły: ' + number.format(project.modules))
   }
   function selectWorld(id) {
+    if (selected === id) {
+      if (!el('error').hidden) {
+        el('error').hidden = true
+        world.setActive(true)
+      }
+      return true
+    }
+    const painted = id === 'kingdoms'
+    el('error').hidden = true
+    try {
+      if (painted) valley ??= createKingdoms(el('kingdoms-scene'), el('labels'), showError)
+      else city ??= createWorld(el('scene'), el('labels'))
+    } catch (error) {
+      console.error(error)
+      showError(painted ? 'Nie udało się otworzyć doliny.' : 'Nie udało się uruchomić sceny 3D. Włącz WebGL 2 w przeglądarce.')
+      return
+    }
+    const next = painted ? valley : city
+    selected = id
+    if (world !== next) {
+      world?.setActive(false)
+      el('labels').replaceChildren()
+      el('scene').hidden = painted
+      el('kingdoms-scene').hidden = !painted
+      el('rotate').hidden = painted
+      world = next
+      world.setActive(true)
+    }
+    if (!painted) city.setWorld(id)
     for (const name of worlds) {
       document.body.classList.toggle(name, name === id)
       el(name).setAttribute('aria-pressed', name === id)
     }
-    if (world.setWorld(id)) show(demo || live, [], true)
+    show(demo || live, [], true)
+    return true
   }
   for (const id of worlds) {
     el(id).onclick = () => {
-      selectWorld(id)
+      if (!selectWorld(id)) return
       rememberWorld(id)
       if (location.search) {
         const url = new URL(location.href)
@@ -184,17 +215,20 @@ function start() {
     el('full').title = title + ' (F)'
   }
   el('rotate').onclick = () => {
+    if (!city || world !== city) return
     const rotate = el('rotate').getAttribute('aria-pressed') !== 'true'
     el('rotate').setAttribute('aria-pressed', rotate)
     world.rotate(rotate)
   }
   el('reset').onclick = () => {
-    world.rotate(false)
+    city?.rotate(false)
     el('rotate').setAttribute('aria-pressed', 'false')
-    world.reset()
+    world?.reset()
   }
   el('hide').onclick = () => document.body.classList.toggle('clean')
-  document.querySelector('canvas').onclick = () => document.body.classList.remove('clean')
+  for (const canvas of document.querySelectorAll('canvas')) {
+    canvas.onclick = () => document.body.classList.remove('clean')
+  }
   document.onkeydown = e => {
     if (panel.dialog.open) return
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return

@@ -6,13 +6,15 @@ import { execFile } from 'node:child_process'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 
 const host = '127.0.0.1'
-const port = 47831
 const launchProbe = '/megabase/launch'
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
   ['/railway.js', 'railway.js'], ['/cave.js', 'cave.js'],
-  ['/kingdoms.js', 'kingdoms.js'],
+  ...['index', 'camera', 'valley', 'water', 'walkers'].map(name =>
+    ['/kingdoms/' + name + '.js', 'kingdoms/' + name + '.js']),
+  ...['valley', 'keep', 'village', 'orchard', 'market', 'walk', 'trades', 'craft'].map(name =>
+    ['/kingdoms/assets/' + name + '.webp', 'kingdoms/assets/' + name + '.webp']),
   ['/towns.js', 'towns.js'], ['/orbit.js', 'orbit.js'],
   ['/forest.js', 'forest.js'], ['/projects.js', 'projects.js'],
   ['/archipelago.js', 'archipelago.js'], ['/territory.js', 'territory.js'],
@@ -20,7 +22,7 @@ const files = new Map([
   ...['latin', 'latin-ext'].map(lang => ['/' + lang + '.woff2',
     '../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-' + lang + '-wght-normal.woff2']),
 ])
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' }
+const types = { '.webp': 'image/webp', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' }
 
 export function cityServer(directory, { autoClose = false, config = new URL('../config.json', import.meta.url) } = {}) {
   mkdirSync(directory, { recursive: true, mode: 0o700 })
@@ -115,6 +117,8 @@ export function cityServer(directory, { autoClose = false, config = new URL('../
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const launch = process.argv.includes('--open')
+  const preview = process.argv.includes('--kingdoms')
+  const port = preview ? 47839 : 47831
   const url = 'http://' + host + ':' + port
   const server = cityServer(join(homedir(), '.audio-foley/megabase'), { autoClose: launch })
   const openBrowser = () => {
@@ -137,7 +141,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1
   })
   server.listen(port, host, () => {
-    console.log('AI Megabase   ' + url + '\nCtrl+C kończy podgląd.')
+    const path = preview ? '/?world=kingdoms#demo' : '/'
+    console.log('AI Megabase   ' + url + path + '\nCtrl+C kończy podgląd.')
     if (launch) openBrowser()
   })
 }

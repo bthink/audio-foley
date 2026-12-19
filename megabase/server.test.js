@@ -75,3 +75,31 @@ test('settings require a local POST and preserve project progress and history', 
   assert.equal(await post('restore/' + id), 204)
   assert.deepEqual(read(), state)
 })
+
+test('kingdoms serves only the local modules and WebP atlases on its allowlist', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'megabase-'))
+  const server = cityServer(dir)
+  t.after(() => {
+    server.close()
+    server.closeAllConnections()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const base = 'http://127.0.0.1:' + server.address().port + '/kingdoms/'
+  for (const name of ['index', 'camera', 'valley', 'water', 'walkers']) {
+    const response = await fetch(base + name + '.js')
+    assert.equal(response.status, 200, name)
+    assert.equal(response.headers.get('content-type'), 'text/javascript')
+    await response.text()
+  }
+  for (const name of ['valley', 'village', 'orchard', 'market', 'keep', 'walk', 'trades', 'craft']) {
+    const response = await fetch(base + 'assets/' + name + '.webp')
+    assert.equal(response.status, 200, name)
+    assert.equal(response.headers.get('content-type'), 'image/webp')
+    assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii', 8, 12), 'WEBP')
+  }
+  for (const path of ['reference.png', 'assets/config.json', 'assets/unlisted.webp']) {
+    assert.equal((await fetch(base + path)).status, 404)
+  }
+})

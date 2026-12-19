@@ -5,6 +5,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node megabase/server.js",
+    "kingdoms": "node megabase/server.js --kingdoms",
     "test": "node --test megabase/*.test.js"
   },
   "dependencies": {
