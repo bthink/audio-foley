@@ -9,14 +9,14 @@ P0 warunkuje odbiór, P1 rozwija zakres, P2 opcjonalne. Numery w kolumnie zależ
 | KNG-003 | Ocena trzech rendererów i integracji | P0 | 001 | C | Kontrakt i koszty alternatyw | DONE | [D02](DECISIONS.md) |
 | KNG-004 | Procedura przygotowania grafik | P0 | 001 | B | Kontrola alfa, skali i punktów styku | DONE | [katalog](ASSETS.md) |
 | KNG-005 | Organizacja, zależności i bramki | P0 | 002,003,004 | O | Spójny zestaw dokumentów | DONE | [indeks](README.md) |
-| KNG-010 | Próbka domu, dębu i tragarza | P0 | 005 | B/O | Wycinki bez obwódek w skali świata | REVIEW | orchard.webp |
+| KNG-010 | Próbka domu, dębu i tragarza | P0 | 005 | B/O | Wycinki bez obwódek w skali świata | DONE | orchard.webp |
 | KNG-011 | Kamera 2D i granice | P0 | 005 | C | Testy zoom, resize, reset, pan | DONE | camera.js |
-| KNG-012 | Podłączenie widoku i plików lokalnych | P0 | 010,011 | O | Działający canvas i powrót do 3D | TODO | app.js, server.js |
-| KNG-020 | Ułożenie doliny i architektury | P0 | 012 | E/O | Rozpoznawalne budynki, drogi, pole i przeprawa | TODO | valley.js |
-| KNG-021 | Chód i trasy pokazowe | P0 | 010 | B/O | Minimum trzy postacie, widoczny ładunek i okluzja | TODO | walkers.js |
-| KNG-022 | Przepływ wody i dym | P0 | 020 | C/O | Bez efektów na brzegu i poza kominami | TODO | water.js, valley.js |
-| KNG-023 | Kontrola techniczna i wizualna | P0 | 020,021,022 | A/F | Niezależna ocena, poprawki i powtórne testy | TODO | QA.md |
-| KNG-024 | Prezentacja i GATE 1 | P0 | 023 | O | Właściciel zatwierdza kadry i ruch | TODO | decyzja |
+| KNG-012 | Podłączenie widoku i plików lokalnych | P0 | 010,011 | O | Działający canvas i powrót do 3D | DONE | app.js, server.js |
+| KNG-020 | Ułożenie doliny i architektury | P0 | 012 | E/O | Rozpoznawalne budynki, drogi, pole i przeprawa | DONE | valley.js |
+| KNG-021 | Chód i trasy pokazowe | P0 | 010 | B/O | Minimum trzy postacie, widoczny ładunek i okluzja | DONE | walkers.js |
+| KNG-022 | Przepływ wody i dym | P0 | 020 | C/O | Bez efektów na brzegu i poza kominami | DONE | water.js, valley.js |
+| KNG-023 | Kontrola techniczna i wizualna | P0 | 020,021,022 | A/F | Niezależna ocena, poprawki i powtórne testy | DONE | QA.md |
+| KNG-024 | Prezentacja i GATE 1 | P0 | 023 | O | Właściciel zatwierdza kadry i ruch | REVIEW | [kadry](README.md), oczekuje na decyzję |
 | KNG-030 | Model mieszkańca i zawodów | P0 | 024 | D | Deterministyczne stany i animacje zadania | BLOCKED | model i testy |
 | KNG-031 | Graf dróg i obejścia przeszkód | P0 | 030 | D/E | Trasa przez most, brak trasy i zmiana przeszkody | TODO | testy tras |
 | KNG-032 | Przydział pracy i rytm dnia | P1 | 031 | D | Zajętość, zwolnienie, powrót do zajęć | TODO | test harmonogramu |

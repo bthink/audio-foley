@@ -13,13 +13,11 @@ Lokalne dźwięki i opcjonalna scena 3D reagujące na pracę Codexa oraz Claude 
 
 ### Królestwa (Kingdoms)
 
-[Plan nowej wersji 2D i wzorzec graficzny](docs/kingdoms/README.md). Poniższy opis dotyczy obecnego demo Three.js.
+Uruchom `npm run kingdoms` i otwórz [Demo doliny](http://127.0.0.1:47839/?world=kingdoms#demo). To osobny port dla prototypu. Królestwa są też dostępne w menu po uruchomieniu aktualnego serwera przez `npm start`. Jeśli starszy serwer już działa na porcie 47831, będzie korzystał z poprzedniej listy plików do chwili ponownego uruchomienia.
 
-W [demo Królestw](http://127.0.0.1:47831/?world=kingdoms#demo) kliknij nazwę projektu, żeby przyjrzeć się budowie. Każdy moduł przesuwa rusztowanie. Po ukończeniu domu lub piętra ekipa przechodzi na kolejną działkę. Wraz z zabudową rosną też zamek i fortyfikacje. Stan budowy wynika z dotychczasowego licznika, więc po zmianie świata lub ponownym uruchomieniu projektu zachowujesz postęp.
+W Królestwach przeciąganie przesuwa mapę, kółko przybliża pod kursorem, **0** przywraca panoramę. **H** ukrywa interfejs. Kliknij etykietę projektu, aby obejrzeć okolicę. Ponowne kliknięcie przywraca panoramę. Obrót dotyczy światów 3D.
 
-Prompt wysyła posłańca, uruchomienie narzędzia rozświetla drogę, a zakończenie wywołania przyspiesza dostawę drewna. Przy edycji pliku spod młotka lecą iskry. Koniec tury sygnalizuje powrót posłańca i rozbłysk nad osadą. Czerwony wykrzyknik oznacza oczekiwanie na zgodę.
-
-Także w przerwach między zdarzeniami rośnie zboże, rolnik zbiera plony, kursują wozy i zmienia się oświetlenie. Te animacje nie zmieniają liczby modułów. Systemowe ograniczenie ruchu zatrzymuje animacje, zachowując ostrzeżenia.
+[Prototyp wizualny i kadry](docs/kingdoms/README.md) pokazują jedną malowaną osadę. Osiem pierwszych projektów w bieżącym układzie może dostać etykietę na mapie. Wszystkie pozostają w panelu. Ruch mieszkańców, wody i dymu jest ilustracyjny. Działa niezależnie od liczników i zatrzymuje się przy ograniczeniu ruchu. Czerwone ostrzeżenie na etykiecie oznacza oczekiwanie na zgodę. Rozbudowa i produkcja zależne od pracy AI są przewidziane po ocenie wizualnej.
 
 ### Jaskinia (Crystal Cave)
 
