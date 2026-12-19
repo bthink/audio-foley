@@ -2,7 +2,7 @@ import { panorama, projectPanel } from './projects.js'
 import { createWorld } from './city.js'
 
 const el = id => document.getElementById(id)
-const worlds = ['city', 'islands', 'towns', 'forest', 'orbit', 'railway', 'cave']
+const worlds = ['city', 'islands', 'towns', 'forest', 'cave']
 const descriptions = {
   start: 'Nowy prompt', 'tool-pre': 'Uruchomienie narzędzia', 'tool-post': 'Użycie narzędzia',
   build: 'Zmiana pliku', attention: 'Czeka na zgodę', complete: 'Koniec tury',

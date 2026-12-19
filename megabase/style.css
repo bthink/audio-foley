@@ -122,11 +122,6 @@ header, footer, #labels { transition: opacity .25s }
   nav .switch:first-child button { flex: 1 }
 }
 
-.railway canvas { background: linear-gradient(#85bdd3, #ffe8bf 42%) }
-.railway h1 svg, .railway #rotate[aria-pressed=true] { color: #ffcd80 }
-.railway :is(.switch, .tools, #full, .label) { background: #192b2ced; border-color: #786c4f }
-.railway button[aria-pressed=true], .railway button:hover { background: #845033; color: #fff5da }
-.railway #info { color: white }
 .forest h1 svg, .forest #rotate[aria-pressed=true] { color: #98ffda }
 .forest :is(.switch, .tools, #full, .label) { background: #071e23ed; border-color: #31665d }
 .forest button[aria-pressed=true], .forest button:hover { background: #21574d; color: #d4fff0 }

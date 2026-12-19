@@ -50,11 +50,3 @@ export function territory(count, seed) {
   }
   return sites
 }
-
-// Include the engine. A zero length keeps the freight loop closed until 100 modules.
-export function trainLengths(modules) {
-  return {
-    passenger: Math.min(6, 2 + Math.floor(Math.log2(1 + modules / 10))),
-    freight: modules < 100 ? 0 : Math.min(6, 2 + Math.floor(Math.log2(modules / 100))),
-  }
-}
