@@ -1,6 +1,7 @@
 import { constructionCount } from './territory.js'
 import * as T from './three.module.min.js'
 import { cavern, formation } from './cave.js'
+import { ashlands, citadel } from './citadel.js'
 import { town, sea } from './towns.js'
 import { grove, tree } from './forest.js'
 import { clouds, island } from './archipelago.js'
@@ -367,9 +368,10 @@ function district(root, labels, pos, id, index, tint, mode) {
     label.title = project.name + ' · Moduły: ' + project.modules
   }
   let modules, top, pulse
-  if (mode === 'forest' || mode === 'cave') {
+  if (['forest', 'cave', 'citadel'].includes(mode)) {
     const model = mode === 'cave'
       ? formation(group, tint, random(seed), agentColors, glow)
+      : mode === 'citadel' ? citadel(group, tint, random(seed), agentColors, parts, glow)
       : tree(group, tint, seed, agentColors, random, glow, clear)
     return {
       pos, label, animate: model.animate, trigger: model.trigger, top: model.top,
@@ -554,6 +556,7 @@ export function createWorld(canvas, labels) {
     if (mode === value) return false
     mode = value
     const woodland = mode === 'forest'
+    const gothic = mode === 'citadel'
     daylight = mode === 'towns' || mode === 'islands'
     camera = woodland ? isometric : perspective
     sun.intensity = woodland ? 2.65 : 2.25
@@ -565,13 +568,14 @@ export function createWorld(canvas, labels) {
     sun.shadow.normalBias = .025
     sun.position.set(-4, 7, 3).multiplyScalar(5)
     clear(environment)
-    scene.background = towns ? new T.Color(0x438791) : daylight ? null : woodland ? new T.Color(0x102e42) : night
-    scene.fog.color.setHex(towns ? 0xb5e7ee : daylight ? 0xfff0df : woodland ? 0x17445b : 0x0c2036)
-    sky.color.setHex(daylight ? 0xfffaff : 0xcfe8ff)
-    sky.groundColor.setHex(daylight ? 0xc8a4c7 : woodland ? 0x529e9d : 0x5281ae)
+    scene.background = gothic ? new T.Color(0x30222b) : towns ? new T.Color(0x438791) : daylight ? null : woodland ? new T.Color(0x102e42) : night
+    scene.fog.color.setHex(gothic ? 0x593a41 : towns ? 0xb5e7ee : daylight ? 0xfff0df : woodland ? 0x17445b : 0x0c2036)
+    sky.color.setHex(gothic ? 0xffc694 : daylight ? 0xfffaff : 0xcfe8ff)
+    sky.groundColor.setHex(gothic ? 0x663444 : daylight ? 0xc8a4c7 : woodland ? 0x529e9d : 0x5281ae)
     sky.intensity = daylight ? 1.95 : woodland ? 1.45 : 1.6
     rim.intensity = daylight ? .72 : 2.7
-    traffic = mode === 'cave' ? cavern(environment, random(732))
+    traffic = gothic ? ashlands(environment, random(732), parts)
+      : mode === 'cave' ? cavern(environment, random(732))
       : woodland ? grove(environment, random(732), glow)
       : towns ? sea(environment, random(732)) : daylight ? clouds(environment, random(732)) : foundation(environment)
     reset()
@@ -589,7 +593,7 @@ export function createWorld(canvas, labels) {
 
   function reset() {
     angle = mode === 'forest' ? Math.PI / 4 : azimuth
-    elevation = mode === 'cave' ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
+    elevation = ['cave', 'citadel'].includes(mode) ? .64 : mode === 'forest' ? Math.atan(Math.SQRT1_2) : mode === 'towns' ? .43 : daylight ? .56 : .49
     zoom = 1
     focus = null
     fixedDistance = undefined
@@ -663,7 +667,7 @@ export function createWorld(canvas, labels) {
       zoom = 1
     }
     const latest = new Map()
-    if (mode === 'forest' || mode === 'cave') {
+    if (['forest', 'cave', 'citadel'].includes(mode)) {
       for (const event of recent) latest.set(event.project, event)
     }
     let resized = false
@@ -746,7 +750,7 @@ export function createWorld(canvas, labels) {
     camera.position.setFromSphericalCoords(distance, Math.PI / 2 - elevation, angle).add(target)
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    scene.fog.density = (mode === 'towns' ? .25 : daylight ? .39 : ['forest', 'cave'].includes(mode) ? .36 : .75) / (distance + 12)
+    scene.fog.density = (mode === 'towns' ? .25 : daylight ? .39 : ['forest', 'cave'].includes(mode) ? .36 : mode === 'citadel' ? .92 : .75) / (distance + 12)
     const bounds = []
     for (const [id, d] of labelOrder) {
       if (mode === 'towns') {

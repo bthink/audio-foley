@@ -11,7 +11,7 @@ const launchProbe = '/megabase/launch'
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/city.js', 'city.js'], ['/style.css', 'style.css'],
-  ['/cave.js', 'cave.js'],
+  ['/cave.js', 'cave.js'], ['/citadel.js', 'citadel.js'],
   ['/towns.js', 'towns.js'],
   ['/forest.js', 'forest.js'], ['/projects.js', 'projects.js'],
   ['/archipelago.js', 'archipelago.js'], ['/territory.js', 'territory.js'],

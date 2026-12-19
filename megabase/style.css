@@ -167,3 +167,7 @@ dialog :disabled { opacity: .6; cursor: wait }
 .cave .switch, .cave .label, .cave .tools, .cave #full { background: #100e26ef; border-color: #51467d }
 .cave button[aria-pressed=true], .cave button:hover { background: #574195; color: white }
 .cave h1 svg { color: #c8a9ff }
+
+.citadel :is(.switch, .tools, #full, .label) { background: #261b22ef; border-color: #785740 }
+.citadel button[aria-pressed=true], .citadel button:hover { background: #793b28; color: #fff1d9 }
+.citadel h1 svg, .citadel #rotate[aria-pressed=true] { color: #ffc078 }
